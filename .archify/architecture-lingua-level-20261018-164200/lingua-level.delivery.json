@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e181f833-c1dc-4879-9c6c-7a3dd182651e",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\pc\\OneDrive\\Desktop\\โครงงาน(ล่าสุด)\\.archify\\architecture-lingua-level-20261018-164200\\candidate.json",
+  "output": "C:\\Users\\pc\\OneDrive\\Desktop\\โครงงาน(ล่าสุด)\\.archify\\architecture-lingua-level-20261018-164200\\lingua-level.html",
+  "specification": {
+    "sha256": "be198cbfc364186f0ba69a53da0297018b03588b5e8428d244c3066041f02b9d",
+    "bytes": 3369
+  },
+  "artifact": {
+    "sha256": "3f7ee064034671006a0888d473b030fdec36dc0b9db27dc20e4263698a481ca9",
+    "bytes": 817102
+  }
+}

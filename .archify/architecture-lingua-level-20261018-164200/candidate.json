@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Lingua Level architecture",
+    "locale": "en",
+    "output": ".archify/architecture-lingua-level-20261018-164200/lingua-level.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "learner",
+      "type": "external",
+      "label": "Learner",
+      "sublabel": "takes CEFR test",
+      "pos": [40, 180],
+      "size": [120, 60]
+    },
+    {
+      "id": "admin",
+      "type": "external",
+      "label": "Admin",
+      "sublabel": "role=admin",
+      "pos": [260, 40],
+      "size": [130, 60]
+    },
+    {
+      "id": "spa",
+      "type": "frontend",
+      "label": "Web UI",
+      "sublabel": "HTML/CSS/JS",
+      "tag": "pages + quiz",
+      "pos": [250, 180],
+      "size": [150, 64]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Express API",
+      "sublabel": "Express :3000",
+      "tag": "session + limits",
+      "pos": [560, 180],
+      "size": [170, 64]
+    },
+    {
+      "id": "gueststore",
+      "type": "database",
+      "label": "localStorage",
+      "sublabel": "guest history",
+      "pos": [255, 330],
+      "size": [140, 60]
+    },
+    {
+      "id": "sqlite",
+      "type": "database",
+      "label": "SQLite file",
+      "sublabel": "lingua_level.db",
+      "tag": "sql.js",
+      "pos": [480, 330],
+      "size": [150, 64]
+    },
+    {
+      "id": "audio",
+      "type": "database",
+      "label": "Audio files",
+      "sublabel": "uploads/audio",
+      "pos": [670, 330],
+      "size": [150, 64]
+    }
+  ],
+  "connections": [
+    {
+      "id": "learner-to-spa",
+      "from": "learner",
+      "to": "spa",
+      "label": "open app",
+      "variant": "emphasis"
+    },
+    {
+      "id": "admin-to-spa",
+      "from": "admin",
+      "to": "spa",
+      "label": "manage bank",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "spa-to-api",
+      "from": "spa",
+      "to": "api",
+      "label": "fetch /api JSON",
+      "variant": "emphasis"
+    },
+    {
+      "id": "spa-to-gueststore",
+      "from": "spa",
+      "to": "gueststore",
+      "label": "local history",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "api-to-sqlite",
+      "from": "api",
+      "to": "sqlite",
+      "label": "sql.js persist",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "api-to-audio",
+      "from": "api",
+      "to": "audio",
+      "label": "write MP3",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Main test path",
+      "items": [
+        "Practice posts /api/check-single for instant marks",
+        "Normal and Full Test post /api/next-batch then /api/evaluate-answers for CEFR scoring"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Auth and admin",
+      "items": [
+        "Cookie session is stored in SQLite; /api/auth/* is rate-limited",
+        "requireAuth gates profile/history; requireAdmin gates question CRUD and MP3 upload"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Persistence",
+      "items": [
+        "sql.js keeps SQLite in memory and writes data/lingua_level.db on save and every 30s",
+        "Signed-in results go to test_history; guests keep history in localStorage"
+      ]
+    }
+  ]
+}
