@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Environment variables / secrets
+.env
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.sixth/
+
+# Uploaded files
+public/uploads/audio/
+
+# Optional: local database backups
+*.db-journal
+*.sqlite-journal
