@@ -140,7 +140,6 @@ async function init() {
     
     renderCEFR(); 
     renderTestTypesHome(); 
-    renderTestimonials(); 
     renderTestSelCards(); 
     initStatsObserver();
     
@@ -165,15 +164,6 @@ function renderCEFR() {
 function renderTestTypesHome() { 
     const w = document.getElementById('testTypesHome'); 
     w.innerHTML = MODES.map(m => `<div class="type-card${m.featured ? ' featured' : ''}"><div class="type-icon">${m.icon}</div>${m.featured ? '<span class="badge">แนะนำ</span>' : ''}<h3>${m.title}</h3><p>${m.desc}</p><button class="btn btn-sm btn-primary" onclick="navigateTo('test','${m.id}')">${m.btn}</button></div>`).join(''); 
-}
-
-function renderTestimonials() {
-    const data = [
-        { name: "สมศรี ก.", text: "ทดสอบง่ายมาก รู้ผลทันที ช่วยให้รู้จุดอ่อนของตัวเองค่ะ", color: "#E74C3C" }, 
-        { name: "ณัฐ ว.", text: "ข้อสอบครอบคลุมตั้งแต่ A1 ถึง C2 เนื้อหาดีมากครับ ใช้วัดระดับก่อนสอบจริงได้", color: "#2E86C1" }, 
-        { name: "พิม ส.", text: "ชอบโหมดฝึกซ้อมมาก ฝึกได้ไม่จำกัด มีเฉลยอธิบายละเอียดทุกข้อ", color: "#27AE60" }
-    ];
-    document.getElementById('testimonialsWrap').innerHTML = data.map(t => `<div class="testimonial-card"><div class="stars">★★★★★</div><p class="quote">"${t.text}"</p><div class="author"><div class="avatar" style="background:${t.color}">${t.name[0]}</div><span>${t.name}</span></div></div>`).join('');
 }
 
 function initStatsObserver() { 
@@ -1204,7 +1194,7 @@ function renderAdminDashboard(summary, questions) {
     <section class="admin-panel">
         ${renderAdminQuestionForm()}
     </section>
-    <section class="admin-panel">
+    <section class="admin-panel admin-question-list-panel">
         <div class="admin-tools">
             <div>
                 <h3>รายการข้อสอบ</h3>
@@ -1253,6 +1243,8 @@ function renderAdminQuestionForm(question = null) {
         audio_mime: '',
         audio_size: 0
     };
+    if (q.skill === 'Listening') q.type = 'listening';
+    if (ADMIN_SKILL_BY_TYPE[q.type]) q.skill = ADMIN_SKILL_BY_TYPE[q.type];
     adminEditingQuestionId = question ? q.id : null;
     return `
 <form id="adminQuestionForm" class="admin-form" onsubmit="saveAdminQuestion(event)">
@@ -1261,9 +1253,9 @@ function renderAdminQuestionForm(question = null) {
         ${question ? '<button type="button" class="btn btn-sm btn-outline" onclick="resetAdminForm()">ยกเลิกแก้ไข</button>' : ''}
     </div>
     <div class="admin-form-grid">
-        <label>ประเภท<select id="adminType" onchange="syncAdminListeningFields()"><option value="grammar"${q.type === 'grammar' ? ' selected' : ''}>Grammar</option><option value="vocabulary"${q.type === 'vocabulary' ? ' selected' : ''}>Vocabulary</option><option value="reading"${q.type === 'reading' ? ' selected' : ''}>Reading</option><option value="listening"${q.type === 'listening' ? ' selected' : ''}>Listening</option></select></label>
+        <label>ประเภท<select id="adminType" onchange="syncAdminTypeFields()"><option value="grammar"${q.type === 'grammar' ? ' selected' : ''}>Grammar</option><option value="vocabulary"${q.type === 'vocabulary' ? ' selected' : ''}>Vocabulary</option><option value="reading"${q.type === 'reading' ? ' selected' : ''}>Reading</option><option value="listening"${q.type === 'listening' ? ' selected' : ''}>Listening</option></select></label>
         <label>ระดับ<select id="adminLevel">${LEVEL_ORDER.map(lv => `<option value="${lv}"${q.level === lv ? ' selected' : ''}>${lv}</option>`).join('')}</select></label>
-        <label>ทักษะ<select id="adminSkill" onchange="syncAdminListeningFields()"><option value="Grammar"${q.skill === 'Grammar' ? ' selected' : ''}>Grammar</option><option value="Vocabulary"${q.skill === 'Vocabulary' ? ' selected' : ''}>Vocabulary</option><option value="Reading Comprehension"${q.skill === 'Reading Comprehension' ? ' selected' : ''}>Reading Comprehension</option><option value="Listening"${q.skill === 'Listening' ? ' selected' : ''}>Listening</option></select></label>
+        <label>ทักษะ<select id="adminSkill" onchange="syncAdminSkillFields()"${q.type === 'listening' || q.skill === 'Listening' ? ' disabled' : ''}><option value="Grammar"${q.skill === 'Grammar' ? ' selected' : ''}>Grammar</option><option value="Vocabulary"${q.skill === 'Vocabulary' ? ' selected' : ''}>Vocabulary</option><option value="Reading Comprehension"${q.skill === 'Reading Comprehension' ? ' selected' : ''}>Reading Comprehension</option><option value="Listening"${q.skill === 'Listening' ? ' selected' : ''}>Listening</option></select></label>
         <label>ความยาก<input id="adminDifficulty" type="number" min="1" max="5" value="${Number(q.difficulty || 3)}"></label>
     </div>
     <div class="audio-upload-card" id="adminAudioCard">
@@ -1291,19 +1283,6 @@ function renderAdminQuestionForm(question = null) {
     <label>คำอธิบาย<textarea id="adminExplanation" rows="3" required>${escapeHTML(q.explanation || '')}</textarea></label>
     <button class="btn btn-primary" type="submit"><i class="fas fa-save"></i> ${question ? 'บันทึกการแก้ไข' : 'เพิ่มข้อสอบ'}</button>
 </form>`;
-}
-
-function renderAdminQuestionTableLegacy(questions) {
-    if (!questions.length) return '<div class="empty-state"><p>ยังไม่มีข้อสอบ</p></div>';
-    return `<table class="history-table admin-question-table"><thead><tr><th>ID</th><th>ระดับ</th><th>ทักษะ</th><th>คำถาม</th><th>สถานะ</th><th></th></tr></thead><tbody>${questions.map(q => `
-<tr class="${q.is_active ? '' : 'is-inactive'}">
-    <td>${q.id}</td>
-    <td><span class="cefr-badge" style="background:${CEFR.find(c => c.level === q.level)?.color || 'var(--primary)'};padding:2px 8px;font-size:12px">${escapeHTML(q.level)}</span></td>
-    <td>${escapeHTML(q.skill)}</td>
-    <td>${escapeHTML(q.question).slice(0, 130)}${String(q.question || '').length > 130 ? '...' : ''}</td>
-    <td>${q.is_active ? '<span class="status-pill online">ใช้งาน</span>' : '<span class="status-pill offline">ปิดอยู่</span>'}</td>
-    <td class="admin-actions"><button class="btn btn-sm btn-outline" onclick="editAdminQuestion(${q.id})"><i class="fas fa-pen"></i></button>${q.is_active ? `<button class="btn btn-sm btn-danger" onclick="toggleAdminQuestion(${q.id}, false)"><i class="fas fa-ban"></i></button>` : `<button class="btn btn-sm btn-success" onclick="toggleAdminQuestion(${q.id}, true)"><i class="fas fa-rotate-left"></i></button>`}</td>
-</tr>`).join('')}</tbody></table>`;
 }
 
 function getFilteredAdminQuestions(questions = currentAdminQuestions) {
@@ -1355,8 +1334,10 @@ function renderAdminQuestionTable(questions) {
 }
 
 function collectAdminQuestionPayload() {
+    const type = document.getElementById('adminType').value;
+    const isListening = type === 'listening';
     return {
-        type: document.getElementById('adminType').value,
+        type,
         level: document.getElementById('adminLevel').value,
         skill: document.getElementById('adminSkill').value,
         difficulty: Number(document.getElementById('adminDifficulty').value),
@@ -1366,21 +1347,59 @@ function collectAdminQuestionPayload() {
         correct: Number(document.getElementById('adminCorrect').value),
         explanation: document.getElementById('adminExplanation').value.trim(),
         is_active: document.getElementById('adminActive').checked,
-        audio_url: document.getElementById('adminAudioUrl')?.value || '',
-        audio_filename: document.getElementById('adminAudioFilename')?.value || '',
-        audio_mime: document.getElementById('adminAudioMime')?.value || '',
-        audio_size: Number(document.getElementById('adminAudioSize')?.value || 0)
+        audio_url: isListening ? document.getElementById('adminAudioUrl')?.value || '' : '',
+        audio_filename: isListening ? document.getElementById('adminAudioFilename')?.value || '' : '',
+        audio_mime: isListening ? document.getElementById('adminAudioMime')?.value || '' : '',
+        audio_size: isListening ? Number(document.getElementById('adminAudioSize')?.value || 0) : 0
     };
+}
+
+const ADMIN_SKILL_BY_TYPE = {
+    grammar: 'Grammar',
+    vocabulary: 'Vocabulary',
+    reading: 'Reading Comprehension',
+    listening: 'Listening'
+};
+
+const ADMIN_TYPE_BY_SKILL = {
+    Grammar: 'grammar',
+    Vocabulary: 'vocabulary',
+    'Reading Comprehension': 'reading',
+    Listening: 'listening'
+};
+
+function updateAdminSkillLockState() {
+    const type = document.getElementById('adminType');
+    const skill = document.getElementById('adminSkill');
+    if (!type || !skill) return;
+    skill.disabled = type.value === 'listening';
+    const card = document.getElementById('adminAudioCard');
+    if (card) card.classList.toggle('is-required', type.value === 'listening' || skill.value === 'Listening');
+}
+
+function syncAdminTypeFields() {
+    const type = document.getElementById('adminType');
+    const skill = document.getElementById('adminSkill');
+    if (!type || !skill) return;
+    skill.value = ADMIN_SKILL_BY_TYPE[type.value] || 'Grammar';
+    updateAdminSkillLockState();
+}
+
+function syncAdminSkillFields() {
+    const type = document.getElementById('adminType');
+    const skill = document.getElementById('adminSkill');
+    if (!type || !skill) return;
+    type.value = ADMIN_TYPE_BY_SKILL[skill.value] || 'grammar';
+    updateAdminSkillLockState();
 }
 
 function syncAdminListeningFields() {
     const type = document.getElementById('adminType');
     const skill = document.getElementById('adminSkill');
     if (!type || !skill) return;
-    if (type.value === 'listening' && skill.value !== 'Listening') skill.value = 'Listening';
-    if (skill.value === 'Listening' && type.value !== 'listening') type.value = 'listening';
-    const card = document.getElementById('adminAudioCard');
-    if (card) card.classList.toggle('is-required', type.value === 'listening' || skill.value === 'Listening');
+    if (type.value === 'listening') skill.value = 'Listening';
+    else if (skill.value === 'Listening') skill.value = ADMIN_SKILL_BY_TYPE[type.value] || 'Grammar';
+    updateAdminSkillLockState();
 }
 
 async function uploadAdminAudio() {
@@ -1521,7 +1540,9 @@ function hideImportQuestions() {
 
 async function importAdminQuestions() {
     try {
-        const questions = JSON.parse(document.getElementById('adminImportText').value);
+        const parsed = JSON.parse(document.getElementById('adminImportText').value);
+        const questions = Array.isArray(parsed) ? parsed : parsed.questions;
+        if (!Array.isArray(questions)) throw new Error('Import data must be a JSON array or an object with a questions array.');
         const res = await fetch('/api/admin/questions/import', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

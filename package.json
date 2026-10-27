@@ -5,8 +5,11 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check database.js && node --check public/script.js",
-    "test": "node test-api.js"
+    "check": "node --check server.js && node --check database.js && node --check seed-db.js && node --check public/script.js",
+    "test": "npm run check",
+    "test:api": "node test-api.js",
+    "seed:export": "node seed-db.js",
+    "seed:apply": "node seed-db.js --apply"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

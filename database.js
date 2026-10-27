@@ -9,7 +9,10 @@ const path = require('path');
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 
-const DB_PATH = path.join(__dirname, 'data', 'lingua_level.db');
+// Keep mutable application data outside the source directory in production.
+// Set DATA_DIR to a persistent disk path on the hosting provider.
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
+const DB_PATH = path.join(DATA_DIR, 'lingua_level.db');
 
 let db = null;
 const DEFAULT_ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin';
@@ -20,6 +23,9 @@ const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin1234';
  */
 function saveDatabase() {
     if (!db) return;
+    if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
     const data = db.export();
     const buffer = Buffer.from(data);
     fs.writeFileSync(DB_PATH, buffer);
@@ -56,16 +62,21 @@ let autoSaveInterval = null;
 async function initDatabase() {
     const SQL = await initSqlJs();
 
+    if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+
     // ถ้าไฟล์ database มีอยู่แล้ว ให้โหลด
+    const SEED_PATH = path.join(DATA_DIR, 'lingua_level_seed.db');
     if (fs.existsSync(DB_PATH)) {
         const fileBuffer = fs.readFileSync(DB_PATH);
         db = new SQL.Database(fileBuffer);
+    } else if (fs.existsSync(SEED_PATH)) {
+        // First deploy — bootstrap from the seed (questions only, no user data)
+        console.log('📦 Main database not found; bootstrapping from seed database…');
+        const seedBuffer = fs.readFileSync(SEED_PATH);
+        db = new SQL.Database(seedBuffer);
     } else {
-        // สร้างโฟลเดอร์ data ถ้ายังไม่มี
-        const dir = path.dirname(DB_PATH);
-        if (!fs.existsSync(dir)) {
-            fs.mkdirSync(dir, { recursive: true });
-        }
         db = new SQL.Database();
     }
 
@@ -159,6 +170,10 @@ async function initDatabase() {
 function getDb() {
     if (!db) throw new Error('Database not initialized. Call initDatabase() first.');
     return db;
+}
+
+function getDataDirectory() {
+    return DATA_DIR;
 }
 
 /* ==========================================================================
@@ -615,6 +630,7 @@ function createSessionStore(session) {
 module.exports = {
     initDatabase,
     getDb,
+    getDataDirectory,
     saveDatabase,
     // Questions
     getAllQuestions,

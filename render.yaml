@@ -1,0 +1,26 @@
+# Render deployment blueprint
+# Deploy with: "New > Blueprint" and connect this repository.
+# Then set the environment variables listed below in the Render dashboard.
+
+services:
+  - type: web
+    name: lingua-level
+    runtime: node
+    plan: free            # change to "starter" or higher for persistent disk
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data/lingua-level
+      - key: SESSION_SECRET
+        generateValue: true          # Render auto-generates a 64-char random string
+      - key: ADMIN_PASSWORD
+        sync: false                  # must be set manually in the dashboard
+      - key: ALLOWED_ORIGINS
+        sync: false                  # e.g. https://lingua-level.onrender.com
+    disk:
+      name: lingua-level-data
+      mountPath: /var/data/lingua-level
+      sizeGB: 1                      # 1 GB is plenty for SQLite + audio files

@@ -26,6 +26,7 @@ const {
     initDatabase,
     getAllQuestions,
     getAllQuestionsSanitized,
+    getDataDirectory,
     getQuestionById,
     getAllQuestionsForAdmin,
     createOrUpdateQuestion,
@@ -45,11 +46,37 @@ const {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const SESSION_SECRET = process.env.SESSION_SECRET || 'change-this-lingua-level-dev-secret';
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || `http://localhost:${PORT},http://127.0.0.1:${PORT}`)
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const DEV_SESSION_SECRET = 'change-this-lingua-level-dev-secret';
+const SESSION_SECRET = process.env.SESSION_SECRET || DEV_SESSION_SECRET;
+const configuredOrigins = process.env.ALLOWED_ORIGINS || (IS_PRODUCTION ? '' : `http://localhost:${PORT},http://127.0.0.1:${PORT}`);
+const allowedOrigins = configuredOrigins
     .split(',')
     .map(origin => origin.trim())
     .filter(Boolean);
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_DIR = getDataDirectory();
+const AUDIO_UPLOAD_DIR = path.join(DATA_DIR, 'uploads', 'audio');
+const LEGACY_AUDIO_UPLOAD_DIR = path.join(PUBLIC_DIR, 'uploads', 'audio');
+
+function ensureProductionConfig() {
+    if (!IS_PRODUCTION) return;
+
+    const missing = [];
+    if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === DEV_SESSION_SECRET) missing.push('SESSION_SECRET');
+    if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD === 'Admin1234') missing.push('ADMIN_PASSWORD');
+    if (!process.env.ALLOWED_ORIGINS) missing.push('ALLOWED_ORIGINS');
+    if (missing.length) {
+        throw new Error(`Missing or unsafe production configuration: ${missing.join(', ')}`);
+    }
+}
+
+ensureProductionConfig();
+
+if (IS_PRODUCTION) {
+    // Required when HTTPS is terminated by a hosting provider's reverse proxy.
+    app.set('trust proxy', 1);
+}
 
 app.disable('x-powered-by');
 app.use((req, res, next) => {
@@ -74,7 +101,13 @@ app.use(cors({
     }
 }));
 app.use(express.json({ limit: '1mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+// Current uploads live beside the database so one persistent disk preserves both.
+app.use('/uploads/audio', express.static(AUDIO_UPLOAD_DIR));
+// Keep existing local uploads working while they are copied to DATA_DIR on startup.
+if (path.resolve(AUDIO_UPLOAD_DIR) !== path.resolve(LEGACY_AUDIO_UPLOAD_DIR)) {
+    app.use('/uploads/audio', express.static(LEGACY_AUDIO_UPLOAD_DIR));
+}
+app.use(express.static(PUBLIC_DIR));
 
 const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -139,7 +172,21 @@ const LEVEL_GUIDANCE = {
 };
 const BATCH_SIZE = 5;
 const MAX_AUDIO_UPLOAD_BYTES = 20 * 1024 * 1024;
-const AUDIO_UPLOAD_DIR = path.join(__dirname, 'public', 'uploads', 'audio');
+function migrateLegacyAudioFiles() {
+    if (path.resolve(AUDIO_UPLOAD_DIR) === path.resolve(LEGACY_AUDIO_UPLOAD_DIR) || !fs.existsSync(LEGACY_AUDIO_UPLOAD_DIR)) return;
+    fs.mkdirSync(AUDIO_UPLOAD_DIR, { recursive: true });
+    let copied = 0;
+    for (const entry of fs.readdirSync(LEGACY_AUDIO_UPLOAD_DIR, { withFileTypes: true })) {
+        if (!entry.isFile()) continue;
+        const source = path.join(LEGACY_AUDIO_UPLOAD_DIR, entry.name);
+        const destination = path.join(AUDIO_UPLOAD_DIR, entry.name);
+        if (!fs.existsSync(destination)) {
+            fs.copyFileSync(source, destination);
+            copied += 1;
+        }
+    }
+    if (copied) console.log(`📁 Copied ${copied} legacy audio file(s) to persistent storage`);
+}
 
 function shuffle(a) {
     for (let i = a.length - 1; i > 0; i--) {
@@ -474,6 +521,7 @@ function safeAudioFilename(originalName) {
 /* === Start Server (async — DB + session ก่อน routes) === */
 async function startServer() {
     await initDatabase();
+    migrateLegacyAudioFiles();
     console.log('✅ Database initialized');
 
     // Session middleware — ต้องอยู่ก่อน routes

@@ -14,9 +14,17 @@ yarn-error.log*
 Thumbs.db
 .vscode/
 .sixth/
+.archify/
 
 # Uploaded files
 public/uploads/audio/
+
+# Runtime application data — do not commit users, results, answer keys, or uploads
+data/*.db
+!data/lingua_level_seed.db
+data/*.db-shm
+data/*.db-wal
+data/uploads/
 
 # Optional: local database backups
 *.db-journal
