@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lingua Level — แบบทดสอบวัดระดับภาษาอังกฤษ CEFR</title>
+    <meta name="description" content="ประเมินระดับภาษาอังกฤษตามมาตรฐาน CEFR ตั้งแต่ A1 ถึง C2 พร้อมผลคะแนนและคำแนะนำทันที">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="http://localhost:3000/">
+    <meta property="og:title" content="Lingua Level — วัดระดับภาษาอังกฤษ CEFR">
+    <meta property="og:description" content="วัดระดับภาษาอังกฤษของคุณตามมาตรฐาน CEFR ระดับ A1 ถึง C2 ฟรี ไม่ต้องสมัครสมาชิก">
+    <meta property="og:image" content="http://localhost:3000/banner.svg">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="http://localhost:3000/">
+    <meta property="twitter:title" content="Lingua Level — วัดระดับภาษาอังกฤษ CEFR">
+    <meta property="twitter:description" content="วัดระดับภาษาอังกฤษของคุณตามมาตรฐาน CEFR ระดับ A1 ถึง C2 ฟรี ไม่ต้องสมัครสมาชิก">
+    <meta property="twitter:image" content="http://localhost:3000/banner.svg">
+
+    <!-- Favicon (FontAwesome icon via SVG) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><path fill='%231E3A8A' d='M256 0C114.6 0 0 114.6 0 256s114.6 256 256 256 256-114.6 256-256S397.4 0 256 0zM384 288H128c-17.67 0-32-14.33-32-32s14.33-32 32-32h256c17.67 0 32 14.33 32 32S401.7 288 384 288z'/></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- NAV -->
+    <nav class="navbar" role="navigation" aria-label="Main navigation">
+        <div class="nav-inner">
+            <button class="nav-logo" onclick="navigateTo('home')" aria-label="Lingua Level home"><i class="fas fa-graduation-cap"></i> <span>Lingua
+                    Level</span></button>
+            <ul class="nav-links" id="navLinks">
+                <li><a onclick="navigateTo('home')" class="active" data-page="home" aria-label="หน้าหลัก">หน้าหลัก</a>
+                </li>
+                <li><a onclick="navigateTo('test')" data-page="test" aria-label="ทดสอบ">ทดสอบ</a></li>
+                <li><a onclick="navigateTo('profile')" data-page="profile" aria-label="โปรไฟล์">โปรไฟล์</a></li>
+                <li id="adminNavItem" style="display:none"><a onclick="navigateTo('admin')" data-page="admin" aria-label="ผู้ดูแล">ผู้ดูแล</a></li>
+                <li><a onclick="navigateTo('about')" data-page="about" aria-label="เกี่ยวกับ">เกี่ยวกับ</a></li>
+            </ul>
+            <div class="nav-controls" style="display: flex; align-items: center; gap: 4px;">
+                <div id="navAuthArea" class="nav-auth-area">
+                    <button class="btn btn-sm btn-primary nav-login-btn" id="navLoginBtn" onclick="showAuthModal()" aria-label="เข้าสู่ระบบ">
+                        <i class="fas fa-sign-in-alt"></i> <span class="login-text">เข้าสู่ระบบ</span>
+                    </button>
+                    <div class="nav-user-info" id="navUserInfo" style="display:none">
+                        <div class="nav-avatar" id="navAvatar" onclick="navigateTo('profile')"></div>
+                        <span class="nav-username" id="navUsername" onclick="navigateTo('profile')"></span>
+                        <button class="nav-logout-btn" id="navLogoutBtn" onclick="logout()" aria-label="ออกจากระบบ" title="ออกจากระบบ">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                <button id="themeToggle" class="theme-toggle" aria-label="Toggle Dark Mode"
+                    style="background: none; border: none; font-size: 20px; color: var(--text); cursor: pointer; transition: var(--transition); padding: 8px; border-radius: 50%;">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="hamburger" id="hamburger" aria-label="เปิดเมนู"><i class="fas fa-bars"></i></button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HOME -->
+    <div id="page-home" class="page-section active">
+        <section class="hero">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+            <div class="shape shape-3"></div>
+            <div class="container hero-content">
+                <div class="hero-copy">
+                    <span class="eyebrow">CEFR English Placement</span>
+                    <h1>รู้ระดับภาษาอังกฤษของคุณแบบชัดเจนในครั้งเดียว</h1>
+                    <p>ทำแบบทดสอบ A1-C2 พร้อมระบบเลือกคำถามตามระดับ คะแนนแยกทักษะ และประวัติผลสอบที่กลับมาดูได้ทุกเวลา</p>
+                    <div class="hero-btns">
+                        <button class="btn btn-primary" onclick="navigateTo('test')" aria-label="เริ่มทดสอบเลย"><i class="fas fa-rocket"></i>
+                            เริ่มทดสอบเลย</button>
+                        <button class="btn btn-secondary" onclick="scrollToEl('how-it-works')"
+                            aria-label="ดูวิธีการทำงาน"><i class="fas fa-circle-play"></i> ดูขั้นตอน</button>
+                    </div>
+                    <div class="hero-highlights" aria-label="จุดเด่นของระบบ">
+                        <span><i class="fas fa-bolt"></i> รู้ผลทันที</span>
+                        <span><i class="fas fa-layer-group"></i> A1-C2</span>
+                        <span><i class="fas fa-chart-simple"></i> วิเคราะห์ทักษะ</span>
+                    </div>
+                </div>
+                <div class="hero-visual" aria-label="ตัวอย่างหน้าวิเคราะห์ผลสอบ">
+                    <div class="score-panel">
+                        <div class="panel-top">
+                            <span>Current Estimate</span>
+                            <strong>B2</strong>
+                        </div>
+                        <div class="level-track">
+                            <span>A1</span><span>A2</span><span>B1</span><span class="active">B2</span><span>C1</span><span>C2</span>
+                        </div>
+                        <div class="mini-chart">
+                            <i style="height:42%"></i><i style="height:58%"></i><i style="height:70%"></i><i style="height:86%"></i><i style="height:76%"></i>
+                        </div>
+                        <div class="skill-preview">
+                            <span>Grammar <b>82%</b></span>
+                            <span>Vocabulary <b>76%</b></span>
+                            <span>Reading <b>88%</b></span>
+                            <span>Listening <b>74%</b></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="stats-bar">
+            <div class="container">
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-item">
+                        <h3 data-target="1">0</h3>
+                        <p>ผู้ใช้งาน</p>
+                    </div>
+                    <div class="stat-item">
+                        <h3 data-target="250">0</h3>
+                        <p>ข้อสอบ</p>
+                    </div>
+                    <div class="stat-item">
+                        <h3 data-target="6">0</h3>
+                        <p>ระดับ CEFR</p>
+                    </div>
+                    <div class="stat-item">
+                        <h3 data-target="3">0</h3>
+                        <p>รูปแบบการทดสอบ</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="section-block">
+            <div class="container">
+                <h2 class="section-title">มาตรฐาน CEFR คืออะไร?</h2>
+                <p class="section-subtitle">CEFR (Common European Framework of Reference)
+                    เป็นมาตรฐานสากลที่ใช้วัดระดับความสามารถทางภาษา แบ่งออกเป็น 6 ระดับ</p>
+                <div class="cefr-scroll" id="cefrScroll"></div>
+            </div>
+        </section>
+        <section class="section-block" style="background:var(--card)">
+            <div class="container">
+                <h2 class="section-title">เลือกรูปแบบการทดสอบที่เหมาะกับคุณ</h2>
+                <div class="test-types" id="testTypesHome"></div>
+            </div>
+        </section>
+        <section class="section-block" id="how-it-works">
+            <div class="container">
+                <h2 class="section-title">วิธีการทำงาน 3 ขั้นตอน</h2>
+                <div class="steps-row">
+                    <div class="step-item">
+                        <div class="step-icon"><i class="fas fa-list-check"></i></div>
+                        <h4>ขั้นตอนที่ 1</h4>
+                        <p>เลือกรูปแบบการทดสอบ</p><span class="step-arrow"><i class="fas fa-arrow-right"></i></span>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-icon"><i class="fas fa-pen-to-square"></i></div>
+                        <h4>ขั้นตอนที่ 2</h4>
+                        <p>ทำแบบทดสอบ</p><span class="step-arrow"><i class="fas fa-arrow-right"></i></span>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-icon"><i class="fas fa-chart-column"></i></div>
+                        <h4>ขั้นตอนที่ 3</h4>
+                        <p>รับผลและระดับ CEFR ของคุณ</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- TEST -->
+    <div id="page-test" class="page-section">
+        <div class="container" style="padding-top:30px">
+            <div id="testSelectionScreen">
+                <h2 class="section-title">เลือกรูปแบบการทดสอบ</h2>
+                <p class="section-subtitle">เลือกรูปแบบที่เหมาะกับคุณและเริ่มต้นประเมินระดับภาษาอังกฤษ</p>
+                <div class="test-selection" id="testSelCards"></div>
+                <div class="start-test-btn" id="startTestBtnWrap" style="display:none"><button class="btn btn-primary"
+                        onclick="startTest()" aria-label="เริ่มเลย"><i class="fas fa-rocket"></i> เริ่มเลย</button></div>
+            </div>
+            <div class="quiz-container" id="quizContainer">
+                <div class="quiz-header">
+                    <div><span id="qNumber" style="font-weight:600"></span> <span id="qTypeBadge"
+                            class="q-type-badge"></span></div>
+                    <div class="timer" id="quizTimer" style="display:none">50:00</div>
+                    <div style="display:flex;gap:8px">
+                        <button class="btn btn-sm btn-outline" id="btnPrevQ" onclick="prevQuestion()"
+                            style="display:none" aria-label="ข้อก่อนหน้า"><i class="fas fa-arrow-left"></i></button>
+                        <button class="btn btn-sm btn-primary" id="btnNextQ" onclick="nextQuestion()"
+                            aria-label="ข้อถัดไป">ข้อถัดไป <i class="fas fa-arrow-right"></i></button>
+                        <button class="btn btn-sm btn-danger" id="btnStopPractice" onclick="stopPractice()"
+                            style="display:none" aria-label="หยุดฝึก">หยุดฝึก</button>
+                        <button class="btn btn-sm btn-success" id="btnSubmitTest" onclick="confirmSubmit()"
+                            style="display:none" aria-label="ส่งคำตอบ">ส่งคำตอบ</button>
+                    </div>
+                </div>
+                <div id="practiceScore" style="display:none;text-align:right;font-size:14px;margin-bottom:8px"></div>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar-fill" id="progressBar" style="width:0"></div>
+                </div>
+                <div class="q-nav-panel" id="qNavPanel" style="display:none">
+                    <h4>เลือกข้อ</h4>
+                    <div class="q-nav-grid" id="qNavGrid"></div>
+                </div>
+                <div class="question-card" id="questionCard">
+                    <div class="q-label" id="qLabel"></div>
+                    <div id="readingPassage" class="reading-passage" style="display:none"></div>
+                    <h3 id="qText"></h3>
+                    <div class="options" id="optionsWrap"></div>
+                    <div class="explanation-box" id="explanationBox"></div>
+                </div>
+            </div>
+            <div class="results-container" id="resultsContainer"></div>
+        </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="page-profile" class="page-section">
+        <div class="container" style="padding-top:30px">
+            <div id="profileContent"></div>
+        </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="page-admin" class="page-section">
+        <div class="container" style="padding-top:30px">
+            <div class="admin-shell">
+                <div class="admin-heading">
+                    <div>
+                        <span class="eyebrow">Admin Console</span>
+                        <h2 class="section-title">จัดการคลังข้อสอบ</h2>
+                        <p class="section-subtitle">เพิ่ม แก้ไข เปิด/ปิดข้อสอบ และส่งออกข้อมูลสำหรับตรวจคุณภาพแบบทดสอบ</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="resetAdminForm()"><i class="fas fa-plus"></i> เพิ่มข้อใหม่</button>
+                </div>
+                <div id="adminContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div id="page-about" class="page-section">
+        <div class="about-hero">
+            <div class="container">
+                <h1>เกี่ยวกับโครงงาน</h1>
+                <p>English Proficiency Assessment Platform</p>
+            </div>
+        </div>
+        <div class="container">
+            <section class="section-block">
+                <h2 class="section-title">วัตถุประสงค์</h2>
+                <ul class="obj-list">
+                    <li><span><i class="fas fa-bullseye"></i></span><span>เพื่อให้ผู้เรียนสามารถประเมินระดับภาษาอังกฤษของตนเองได้</span></li>
+                    <li><span><i class="fas fa-bullseye"></i></span><span>เพื่อส่งเสริมการเรียนรู้ภาษาอังกฤษด้วยตนเอง</span></li>
+                    <li><span><i class="fas fa-bullseye"></i></span><span>เพื่อใช้มาตรฐาน CEFR เป็นกรอบการประเมิน</span></li>
+                    <li><span><i class="fas fa-bullseye"></i></span><span>เพื่อพัฒนาทักษะด้านการเขียนโปรแกรมและการออกแบบ UX/UI</span></li>
+                    <li><span><i class="fas fa-bullseye"></i></span><span>เพื่อเป็นทรัพยากรฟรีสำหรับนักเรียนและประชาชนทั่วไป</span></li>
+                </ul>
+            </section>
+            <section class="section-block"
+                style="background:var(--card);border-radius:12px;padding:40px;margin-bottom:24px">
+                <h2 class="section-title">กลุ่มเป้าหมาย</h2>
+                <div class="persona-cards">
+                    <div class="persona-card">
+                        <div class="p-icon"><i class="fas fa-user-graduate"></i></div>
+                        <h4>นักเรียน / นักศึกษา</h4>
+                        <p>ต้องการทราบระดับภาษาอังกฤษเพื่อวางแผนการเรียน</p>
+                    </div>
+                    <div class="persona-card">
+                        <div class="p-icon"><i class="fas fa-user-tie"></i></div>
+                        <h4>ผู้ที่ต้องการพัฒนาทักษะ</h4>
+                        <p>เตรียมตัวสำหรับการทำงานที่ต้องใช้ภาษาอังกฤษ</p>
+                    </div>
+                    <div class="persona-card">
+                        <div class="p-icon"><i class="fas fa-plane"></i></div>
+                        <h4>ผู้เตรียมตัวศึกษาต่อ</h4>
+                        <p>เตรียมตัวสอบหรือศึกษาต่อต่างประเทศ</p>
+                    </div>
+                    <div class="persona-card">
+                        <div class="p-icon"><i class="fas fa-globe"></i></div>
+                        <h4>บุคคลทั่วไป</h4>
+                        <p>สนใจประเมินระดับภาษาอังกฤษของตนเอง</p>
+                    </div>
+                </div>
+            </section>
+            <section class="section-block">
+                <h2 class="section-title">วิธีการทำงาน</h2>
+                <div class="persona-cards">
+                    <div class="persona-card">
+                        <div class="p-icon"><i class="fas fa-database"></i></div>
+                        <h4>ระบบข้อสอบ CEFR</h4>
+                        <p>ออกแบบตามมาตรฐาน A1-C2</p>
+                    </div>
+                    <div class="persona-card">
+                        <div class="p-icon"><i class="fas fa-bolt"></i></div>
+                        <h4>Real-time Scoring</h4>
+                        <p>ประมวลผลและให้คะแนนทันที</p>
+                    </div>
+                    <div class="persona-card">
+                        <div class="p-icon"><i class="fas fa-database"></i></div>
+                        <h4>SQLite + Session</h4>
+                        <p>บันทึกผลบน Server ดูประวัติข้ามอุปกรณ์ได้</p>
+                    </div>
+                    <div class="persona-card">
+                        <div class="p-icon"><i class="fas fa-shuffle"></i></div>
+                        <h4>Adaptive Selection</h4>
+                        <p>คัดเลือกข้อสอบตามระดับ</p>
+                    </div>
+                </div>
+            </section>
+            <div class="vision-box">มุ่งมั่นพัฒนาเครื่องมือประเมินภาษาอังกฤษที่เข้าถึงได้ง่าย แม่นยำ และฟรีสำหรับทุกคน
+                เพื่อส่งเสริมการเรียนรู้ภาษาอังกฤษในประเทศไทยอย่างยั่งยืน</div>
+            <section class="section-block"
+                style="background:var(--card);border-radius:12px;padding:40px;margin-bottom:24px">
+                <h2 class="section-title">ทีมผู้พัฒนา</h2>
+                <div class="team-cards">
+                    <div class="team-card">
+                        <div class="team-avatar" style="background:linear-gradient(135deg,#E74C3C,#C0392B)">ก.ท</div>
+                        <h4>สมชาย -</h4>
+                        <p>Full Stack Developer</p>
+                    </div>
+                </div>
+            </section>
+            <section class="section-block" style="text-align:center">
+                <h2 class="section-title">เทคโนโลยีที่ใช้</h2>
+                <div class="tech-badges">
+                    <span class="tech-badge">HTML5</span><span class="tech-badge">CSS3</span><span
+                        class="tech-badge">JavaScript</span><span class="tech-badge">Node.js / Express</span><span
+                        class="tech-badge">SQLite</span><span class="tech-badge">Session Auth</span><span
+                        class="tech-badge">CEFR Framework</span><span class="tech-badge">Responsive Design</span>
+                </div>
+            </section>
+            <section class="section-block">
+                <h2 class="section-title">ติดต่อ / อ้างอิง</h2>
+                <div
+                    style="max-width:500px;margin:0 auto;background:var(--card);padding:24px;border-radius:12px;box-shadow:var(--shadow)">
+                    <p style="margin-bottom:8px"><i class="fas fa-school"></i> โรงเรียน: วิทยาลัยอาชีวศึกษาแม่สาย</p>
+                    <p style="margin-bottom:8px"><i class="fas fa-chalkboard-teacher"></i> ครูที่ปรึกษา: [ธีรพัฒน์
+                        กุสาปัน]</p>
+                    <p style="margin-bottom:8px"><i class="fas fa-envelope"></i> อีเมล: smchaythuncing@gmail.com</p>
+                    <p><i class="fas fa-book"></i> อ้างอิง: Common European Framework of Reference (CEFR) — Council of
+                        Europe</p>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div class="nav-logo" style="margin-bottom:12px"><i class="fas fa-graduation-cap"></i> <span
+                            style="color:#fff;-webkit-text-fill-color:#fff">Lingua Level</span></div>
+                    <p style="font-size:13px">แพลตฟอร์มวัดระดับภาษาอังกฤษ ตามมาตรฐาน CEFR</p>
+                </div>
+                <div>
+                    <h4>ลิงก์ด่วน</h4><a onclick="navigateTo('home')">หน้าหลัก</a><a
+                        onclick="navigateTo('test')">ทดสอบ</a><a onclick="navigateTo('profile')">โปรไฟล์</a><a
+                        onclick="navigateTo('about')">เกี่ยวกับ</a>
+                </div>
+                <div>
+                    <h4>โครงงาน</h4>
+                    <p style="font-size:13px">โครงงานวิชา โครงงานด้านเทคโนโลยีธุรกิจดิจิทัล<br>วิทยาลัยอาชีวศึกษาแม่สาย
+                    </p>
+                </div>
+                <div>
+                    <h4>ติดตาม</h4>
+                    <div class="social-icons"><a aria-label="Facebook"><i class="fab fa-facebook"></i></a><a
+                            aria-label="Twitter"><i class="fab fa-twitter"></i></a><a aria-label="Instagram"><i
+                                class="fab fa-instagram"></i></a><a aria-label="YouTube"><i
+                                class="fab fa-youtube"></i></a></div>
+                </div>
+            </div>
+            <div class="footer-bottom">© 2026 Lingua Level — English Assessment Project</div>
+        </div>
+    </footer>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box">
+            <h3 id="modalTitle"></h3>
+            <p id="modalMsg"></p>
+            <div class="modal-btns" id="modalBtns"></div>
+        </div>
+    </div>
+
+    <!-- AUTH MODAL -->
+    <div class="modal-overlay" id="authModalOverlay">
+        <div class="auth-modal">
+            <button class="auth-modal-close" onclick="hideAuthModal()" aria-label="ปิด"><i class="fas fa-times"></i></button>
+            <div class="auth-tabs">
+                <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">เข้าสู่ระบบ</button>
+                <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">สมัครสมาชิก</button>
+            </div>
+
+            <!-- Login Form -->
+            <form class="auth-form" id="loginForm" onsubmit="handleLogin(event)">
+                <div class="auth-form-header">
+                    <div class="auth-icon"><i class="fas fa-graduation-cap"></i></div>
+                    <h3>ยินดีต้อนรับกลับ</h3>
+                    <p>เข้าสู่ระบบเพื่อดูประวัติและซิงค์ข้อมูลข้ามอุปกรณ์</p>
+                </div>
+                <div class="form-group">
+                    <label for="loginUsername"><i class="fas fa-user"></i> ชื่อผู้ใช้</label>
+                    <input type="text" id="loginUsername" placeholder="กรอก username" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword"><i class="fas fa-lock"></i> รหัสผ่าน</label>
+                    <input type="password" id="loginPassword" placeholder="กรอกรหัสผ่าน" required autocomplete="current-password">
+                </div>
+                <div class="auth-error" id="loginError"></div>
+                <button type="submit" class="btn btn-primary auth-submit-btn" id="loginSubmitBtn">เข้าสู่ระบบ</button>
+                <p class="auth-switch">ยังไม่มีบัญชี? <a onclick="switchAuthTab('register')">สมัครเลย</a></p>
+            </form>
+
+            <!-- Register Form -->
+            <form class="auth-form" id="registerForm" onsubmit="handleRegister(event)" style="display:none">
+                <div class="auth-form-header">
+                    <div class="auth-icon"><i class="fas fa-user-plus"></i></div>
+                    <h3>สร้างบัญชีใหม่</h3>
+                    <p>สมัครสมาชิกเพื่อบันทึกผลและดูประวัติข้ามอุปกรณ์</p>
+                </div>
+                <div class="form-group">
+                    <label for="regUsername"><i class="fas fa-user"></i> ชื่อผู้ใช้</label>
+                    <input type="text" id="regUsername" placeholder="ตัวอักษร, ตัวเลข, _ หรือ - (3-30 ตัว)" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label for="regPassword"><i class="fas fa-lock"></i> รหัสผ่าน</label>
+                    <input type="password" id="regPassword" placeholder="อย่างน้อย 8 ตัวอักษร และมีตัวเลข" required autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label for="regNickname"><i class="fas fa-smile"></i> ชื่อเล่น (ไม่บังคับ)</label>
+                    <input type="text" id="regNickname" placeholder="ชื่อที่แสดงบนเว็บ" autocomplete="nickname">
+                </div>
+                <div class="auth-error" id="registerError"></div>
+                <button type="submit" class="btn btn-primary auth-submit-btn" id="registerSubmitBtn">สมัครสมาชิก</button>
+                <p class="auth-switch">มีบัญชีแล้ว? <a onclick="switchAuthTab('login')">เข้าสู่ระบบ</a></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toastEl"></div>
+
+    <!-- External Scripts -->
+    <script src="script.js"></script>
+</body>
+
+</html>

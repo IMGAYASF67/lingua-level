@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Lingua Level CEFR Assessment</title>
+  <desc id="desc">Social preview banner for the Lingua Level English assessment project.</desc>
+  <rect width="1200" height="630" fill="#101820"/>
+  <path d="M0 0h1200v630H0z" fill="url(#grid)"/>
+  <circle cx="970" cy="130" r="180" fill="#67e8f9" opacity=".18"/>
+  <circle cx="1050" cy="500" r="220" fill="#fb923c" opacity=".16"/>
+  <g transform="translate(86 92)">
+    <rect width="96" height="96" rx="22" fill="#67e8f9"/>
+    <path d="M28 50l20-18 20 18-20 18-20-18zm20 28l28-25v31H20V53l28 25z" fill="#101820" opacity=".86"/>
+  </g>
+  <text x="86" y="250" fill="#f4f7f5" font-family="Arial, sans-serif" font-size="72" font-weight="800">Lingua Level</text>
+  <text x="90" y="322" fill="#a8b3ad" font-family="Arial, sans-serif" font-size="34">CEFR English Placement Test</text>
+  <text x="90" y="386" fill="#f4f7f5" font-family="Arial, sans-serif" font-size="28">Adaptive questions, skill breakdown, admin question bank, and printable results.</text>
+  <g transform="translate(90 454)">
+    <rect width="86" height="54" rx="12" fill="#ef4444"/><text x="43" y="36" text-anchor="middle" fill="#fff" font-family="Arial" font-size="22" font-weight="800">A1</text>
+    <rect x="102" width="86" height="54" rx="12" fill="#f97316"/><text x="145" y="36" text-anchor="middle" fill="#fff" font-family="Arial" font-size="22" font-weight="800">A2</text>
+    <rect x="204" width="86" height="54" rx="12" fill="#eab308"/><text x="247" y="36" text-anchor="middle" fill="#fff" font-family="Arial" font-size="22" font-weight="800">B1</text>
+    <rect x="306" width="86" height="54" rx="12" fill="#0ea5e9"/><text x="349" y="36" text-anchor="middle" fill="#fff" font-family="Arial" font-size="22" font-weight="800">B2</text>
+    <rect x="408" width="86" height="54" rx="12" fill="#10b981"/><text x="451" y="36" text-anchor="middle" fill="#fff" font-family="Arial" font-size="22" font-weight="800">C1</text>
+    <rect x="510" width="86" height="54" rx="12" fill="#8b5cf6"/><text x="553" y="36" text-anchor="middle" fill="#fff" font-family="Arial" font-size="22" font-weight="800">C2</text>
+  </g>
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0v48" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    </pattern>
+  </defs>
+</svg>

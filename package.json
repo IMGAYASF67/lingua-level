@@ -1,0 +1,23 @@
+{
+  "name": "english-test-backend",
+  "version": "1.0.0",
+  "description": "English Assessment Quiz Backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check database.js && node --check seed-db.js && node --check public/script.js",
+    "test": "npm run check",
+    "test:api": "node test-api.js",
+    "seed:export": "node seed-db.js",
+    "seed:apply": "node seed-db.js --apply"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.4.1",
+    "express-session": "^1.18.1",
+    "sql.js": "^1.12.0",
+    "uuid": "^11.1.0"
+  }
+}
