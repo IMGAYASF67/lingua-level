@@ -49,6 +49,143 @@ let adminSearchTerm = '';
 let adminSkillFilter = 'all';
 let lastResultForCertificate = null;
 
+
+/* ==========================================================================
+   🎮 SOUND EFFECTS & GAMIFIED JUICE (Web Audio API & Confetti)
+   ========================================================================== */
+let isSoundEnabled = localStorage.getItem('lingua_sound') !== 'false';
+
+const SoundFX = {
+    ctx: null,
+    init() {
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    },
+    playNote(freq, type, startTime, duration, startVol = 0.15) {
+        if (!isSoundEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime + startTime);
+            gain.gain.setValueAtTime(0.001, this.ctx.currentTime + startTime);
+            gain.gain.exponentialRampToValueAtTime(startVol, this.ctx.currentTime + startTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + startTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + startTime);
+            osc.stop(this.ctx.currentTime + startTime + duration + 0.05);
+        } catch (e) {}
+    },
+    correct() {
+        // Duolingo-style signature happy chime: C5 (523Hz) -> E5 (659Hz) -> G5 (784Hz)
+        this.playNote(523.25, 'sine', 0, 0.18, 0.18);
+        this.playNote(659.25, 'sine', 0.08, 0.20, 0.20);
+        this.playNote(783.99, 'sine', 0.16, 0.28, 0.25);
+    },
+    wrong() {
+        if (!isSoundEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        try {
+            // Soft friendly descending bonk
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(260, t);
+            osc.frequency.exponentialRampToValueAtTime(175, t + 0.22);
+            gain.gain.setValueAtTime(0.18, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.25);
+        } catch (e) {}
+    },
+    click() {
+        // High-frequency tactile tap
+        this.playNote(850, 'sine', 0, 0.035, 0.04);
+    },
+    celebrate() {
+        // Victory fanfare
+        this.playNote(523.25, 'triangle', 0, 0.12, 0.18);
+        this.playNote(659.25, 'triangle', 0.12, 0.12, 0.18);
+        this.playNote(783.99, 'triangle', 0.24, 0.14, 0.20);
+        this.playNote(1046.50, 'triangle', 0.38, 0.45, 0.25);
+    }
+};
+
+function toggleSoundEffect() {
+    isSoundEnabled = !isSoundEnabled;
+    localStorage.setItem('lingua_sound', isSoundEnabled ? 'true' : 'false');
+    updateSoundToggleUI();
+    if (isSoundEnabled) SoundFX.click();
+}
+
+function updateSoundToggleUI() {
+    const btn = document.getElementById('soundToggle');
+    if (!btn) return;
+    if (isSoundEnabled) {
+        btn.innerHTML = '<i class="fas fa-volume-high"></i>';
+        btn.classList.remove('muted');
+        btn.title = 'ปิดเสียงเอฟเฟกต์';
+    } else {
+        btn.innerHTML = '<i class="fas fa-volume-xmark"></i>';
+        btn.classList.add('muted');
+        btn.title = 'เปิดเสียงเอฟเฟกต์';
+    }
+}
+
+function spawnConfetti(originEl) {
+    const colors = ['#58cc02', '#1cb0f6', '#ff9600', '#ff4b4b', '#ce82ff', '#ffc800'];
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+    if (originEl && originEl.getBoundingClientRect) {
+        const rect = originEl.getBoundingClientRect();
+        x = rect.left + rect.width / 2;
+        y = rect.top + rect.height / 2;
+    }
+    const count = 18;
+    for (let i = 0; i < count; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'duo-confetti-particle';
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        const size = Math.floor(Math.random() * 8) + 6;
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.floor(Math.random() * 90) + 40;
+        const tx = Math.cos(angle) * distance;
+        const ty = Math.sin(angle) * distance - 30;
+        const tr = (Math.random() - 0.5) * 720;
+        
+        particle.style.width = size + 'px';
+        particle.style.height = (Math.random() > 0.4 ? size : size * 1.6) + 'px';
+        particle.style.backgroundColor = color;
+        particle.style.left = x + 'px';
+        particle.style.top = y + 'px';
+        particle.style.setProperty('--tx', tx + 'px');
+        particle.style.setProperty('--ty', ty + 'px');
+        particle.style.setProperty('--tr', tr + 'deg');
+        particle.style.borderRadius = Math.random() > 0.5 ? '50%' : '3px';
+
+        document.body.appendChild(particle);
+        setTimeout(() => particle.remove(), 900);
+    }
+}
+
+// Global button click sound
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn, .nav-links a, .test-sel-card, .cefr-card, .step-item');
+    if (btn && !btn.disabled) {
+        SoundFX.click();
+    }
+}, { passive: true });
+
 function escapeHTML(value) {
     return String(value ?? '').replace(/[&<>"']/g, ch => ({
         '&': '&amp;',
@@ -435,7 +572,13 @@ async function selectAnswer(idx) {
                 if (i === idx && idx !== data.correctAnswer) b.classList.add('wrong'); 
             });
             
-            if (data.isCorrect) practiceCorrect++;
+            if (data.isCorrect) {
+                practiceCorrect++;
+                SoundFX.correct();
+                spawnConfetti(btns[data.correctAnswer]);
+            } else {
+                SoundFX.wrong();
+            }
             
             document.getElementById('practiceScore').innerHTML = `<i class="fas fa-check-circle" style="color:var(--success)"></i> ${practiceCorrect} / ${practiceTotal} ข้อ`;
             const eb = document.getElementById('explanationBox'); 
@@ -443,6 +586,7 @@ async function selectAnswer(idx) {
             eb.textContent = data.explanation;
         } catch(e) { console.error('selectAnswer API error', e); }
     } else { 
+        SoundFX.click();
         userAnswers[currentQIdx] = idx; 
         highlightSelected(); 
         updateQNav(); 
@@ -757,7 +901,8 @@ ${renderRecommendationCard(level, result.breakdown)}
         document.querySelectorAll('.skill-bar-fill').forEach(b => b.style.width = b.dataset.w + '%'); 
     }, 200);
     
-    if (selectedMode === 'full') launchConfetti();
+    SoundFX.celebrate();
+    launchConfetti();
 }
 
 /* ==========================================================================

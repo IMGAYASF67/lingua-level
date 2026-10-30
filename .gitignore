@@ -16,9 +16,6 @@ Thumbs.db
 .sixth/
 .archify/
 
-# Uploaded files
-public/uploads/audio/
-
 # Runtime application data — do not commit users, results, answer keys, or uploads
 data/*.db
 !data/lingua_level_seed.db

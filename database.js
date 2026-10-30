@@ -418,20 +418,26 @@ function createUser(username, password, nickname, role = 'user') {
 }
 
 function ensureDefaultAdmin() {
-    const stmt = db.prepare('SELECT id FROM users WHERE role = ? LIMIT 1');
-    stmt.bind(['admin']);
-    const hasAdmin = stmt.step();
-    stmt.free();
-    if (hasAdmin) return;
-
-    const existing = db.prepare('SELECT id FROM users WHERE username = ? LIMIT 1');
+    const existing = db.prepare('SELECT id, password_hash, role FROM users WHERE username = ? LIMIT 1');
     existing.bind([DEFAULT_ADMIN_USERNAME]);
     const adminExistsAsUser = existing.step();
     const row = adminExistsAsUser ? existing.getAsObject() : null;
     existing.free();
 
     if (row) {
-        db.run('UPDATE users SET role = ? WHERE id = ?', ['admin', row.id]);
+        // อัปเดตรหัสผ่านให้ตรงกับ ADMIN_PASSWORD ที่ตั้งไว้ใน Environment Variable
+        if (process.env.ADMIN_PASSWORD) {
+            const matches = bcrypt.compareSync(DEFAULT_ADMIN_PASSWORD, row.password_hash);
+            if (!matches) {
+                const newHash = bcrypt.hashSync(DEFAULT_ADMIN_PASSWORD, 10);
+                db.run('UPDATE users SET password_hash = ?, role = ? WHERE id = ?', [newHash, 'admin', row.id]);
+                saveDatabase();
+                console.log(`🔐 Updated password for admin user '${DEFAULT_ADMIN_USERNAME}' from environment variable`);
+            }
+        } else if (row.role !== 'admin') {
+            db.run('UPDATE users SET role = ? WHERE id = ?', ['admin', row.id]);
+            saveDatabase();
+        }
     } else {
         createUser(DEFAULT_ADMIN_USERNAME, DEFAULT_ADMIN_PASSWORD, 'ผู้ดูแลระบบ', 'admin');
     }

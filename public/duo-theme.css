@@ -1,0 +1,480 @@
+
+/* ==========================================================================
+   🎮 DUOLINGO-INSPIRED GAMIFIED DESIGN SYSTEM (High-Craft Front-End Polish)
+   ========================================================================== */
+
+:root {
+    --duo-green: #58cc02;
+    --duo-green-bottom: #46a302;
+    --duo-green-light: #d7ffb8;
+    --duo-green-text: #2e6601;
+
+    --duo-blue: #1cb0f6;
+    --duo-blue-bottom: #1899d6;
+    --duo-blue-light: #ddf4ff;
+    --duo-blue-text: #007bb5;
+
+    --duo-yellow: #ffc800;
+    --duo-yellow-bottom: #e5a500;
+
+    --duo-orange: #ff9600;
+    --duo-orange-bottom: #e58800;
+
+    --duo-red: #ff4b4b;
+    --duo-red-bottom: #ea2b2b;
+    --duo-red-light: #ffdfe0;
+    --duo-red-text: #a31515;
+
+    --duo-purple: #ce82ff;
+    --duo-purple-bottom: #a855f7;
+
+    --duo-border: #e5e7eb;
+    --duo-border-bottom: #cbd5e1;
+    --duo-card-bg: #ffffff;
+    --duo-body-bg: #f7f9fa;
+    --duo-text: #1f2937;
+    --duo-text-muted: #6b7280;
+}
+
+[data-theme="dark"] {
+    --duo-border: #334155;
+    --duo-border-bottom: #1e293b;
+    --duo-card-bg: #1e293b;
+    --duo-body-bg: #0f172a;
+    --duo-text: #f8fafc;
+    --duo-text-muted: #94a3b8;
+
+    --duo-green-light: rgba(88, 204, 2, 0.2);
+    --duo-green-text: #86efac;
+    --duo-blue-light: rgba(28, 176, 246, 0.2);
+    --duo-blue-text: #7dd3fc;
+    --duo-red-light: rgba(255, 75, 75, 0.2);
+    --duo-red-text: #fca5a5;
+}
+
+/* Typography polish */
+body {
+    font-family: 'Prompt', 'Nunito', 'Inter', -apple-system, sans-serif !important;
+    background: var(--duo-body-bg) !important;
+    color: var(--duo-text) !important;
+}
+
+h1, h2, h3, h4, .section-title, .nav-logo {
+    font-family: 'Nunito', 'Poppins', 'Prompt', sans-serif !important;
+    font-weight: 800 !important;
+}
+
+/* Guard: Ensure JavaScript style.display = 'none' is never overridden */
+[style*="display: none"],
+[style*="display:none"] {
+    display: none !important;
+}
+
+/* 🕹️ 3D TACTILE BUTTONS (Iconic Duolingo Press Feel) */
+.btn {
+    display: inline-flex;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 10px !important;
+    font-family: 'Nunito', 'Prompt', sans-serif !important;
+    font-weight: 800 !important;
+    font-size: 15px !important;
+    letter-spacing: 0.5px !important;
+    text-transform: uppercase !important;
+    padding: 13px 26px !important;
+    border-radius: 16px !important;
+    border: 2px solid transparent !important;
+    border-bottom: 4px solid transparent !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    position: relative !important;
+    transition: transform 0.08s ease, border-bottom-width 0.08s ease, filter 0.12s ease, box-shadow 0.08s ease !important;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.05) !important;
+}
+
+.btn:hover:not(:disabled) {
+    filter: brightness(1.06) !important;
+}
+
+.btn:active:not(:disabled) {
+    transform: translateY(3px) !important;
+    border-bottom-width: 1px !important;
+    box-shadow: none !important;
+}
+
+.btn:disabled {
+    opacity: 0.55 !important;
+    cursor: not-allowed !important;
+    filter: grayscale(0.4) !important;
+}
+
+.btn-primary {
+    background: var(--duo-green) !important;
+    border-color: var(--duo-green) !important;
+    border-bottom-color: var(--duo-green-bottom) !important;
+    color: #ffffff !important;
+}
+
+.btn-secondary,
+.btn-outline {
+    background: var(--duo-card-bg) !important;
+    border-color: var(--duo-border) !important;
+    border-bottom-color: var(--duo-border-bottom) !important;
+    color: var(--duo-text) !important;
+}
+
+.btn-secondary:hover:not(:disabled),
+.btn-outline:hover:not(:disabled) {
+    background: var(--duo-blue-light) !important;
+    border-color: var(--duo-blue) !important;
+    border-bottom-color: var(--duo-blue-bottom) !important;
+    color: var(--duo-blue-text) !important;
+}
+
+.btn-danger {
+    background: var(--duo-red) !important;
+    border-color: var(--duo-red) !important;
+    border-bottom-color: var(--duo-red-bottom) !important;
+    color: #ffffff !important;
+}
+
+.btn-success {
+    background: var(--duo-green) !important;
+    border-color: var(--duo-green) !important;
+    border-bottom-color: var(--duo-green-bottom) !important;
+    color: #ffffff !important;
+}
+
+.btn-sm {
+    padding: 8px 18px !important;
+    font-size: 13px !important;
+    border-radius: 12px !important;
+    border-bottom-width: 3px !important;
+}
+
+.btn-sm:active:not(:disabled) {
+    transform: translateY(2px) !important;
+    border-bottom-width: 1px !important;
+}
+
+/* 🎯 QUIZ OPTION TILES (Chunky, tactile flashcards) */
+.options {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    margin-top: 20px !important;
+}
+
+.option-btn {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    width: 100% !important;
+    padding: 16px 20px !important;
+    border-radius: 18px !important;
+    border: 2px solid var(--duo-border) !important;
+    border-bottom: 4px solid var(--duo-border-bottom) !important;
+    background: var(--duo-card-bg) !important;
+    color: var(--duo-text) !important;
+    font-family: 'Prompt', 'Nunito', sans-serif !important;
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    line-height: 1.5 !important;
+    cursor: pointer !important;
+    text-align: left !important;
+    transition: all 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+    position: relative !important;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.03) !important;
+    user-select: none !important;
+}
+
+.option-btn:hover:not(:disabled) {
+    border-color: var(--duo-blue) !important;
+    border-bottom-color: var(--duo-blue-bottom) !important;
+    background: var(--duo-blue-light) !important;
+    transform: translateY(-2px) !important;
+}
+
+.option-btn:active:not(:disabled) {
+    transform: translateY(2px) !important;
+    border-bottom-width: 2px !important;
+}
+
+/* Option Selected */
+.option-btn.selected {
+    border-color: var(--duo-blue) !important;
+    border-bottom: 4px solid var(--duo-blue-bottom) !important;
+    background: var(--duo-blue-light) !important;
+    color: var(--duo-blue-text) !important;
+    transform: translateY(1px) !important;
+}
+
+/* Option Correct (Duolingo spring celebration) */
+.option-btn.correct {
+    border-color: var(--duo-green) !important;
+    border-bottom: 4px solid var(--duo-green-bottom) !important;
+    background: var(--duo-green-light) !important;
+    color: var(--duo-green-text) !important;
+    animation: duoSuccessPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+}
+
+/* Option Wrong (Friendly wobble shake) */
+.option-btn.wrong {
+    border-color: var(--duo-red) !important;
+    border-bottom: 4px solid var(--duo-red-bottom) !important;
+    background: var(--duo-red-light) !important;
+    color: var(--duo-red-text) !important;
+    animation: duoWobble 0.45s ease !important;
+}
+
+/* 🔤 OPTION LETTER BADGE */
+.option-letter {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 12px !important;
+    border: 2px solid var(--duo-border) !important;
+    border-bottom: 3px solid var(--duo-border-bottom) !important;
+    background: var(--duo-body-bg) !important;
+    color: #64748b !important;
+    font-family: 'Nunito', sans-serif !important;
+    font-weight: 900 !important;
+    font-size: 16px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    transition: all 0.15s ease !important;
+}
+
+.option-btn.selected .option-letter {
+    background: var(--duo-blue) !important;
+    border-color: var(--duo-blue) !important;
+    border-bottom-color: var(--duo-blue-bottom) !important;
+    color: #ffffff !important;
+    transform: scale(1.06) !important;
+}
+
+.option-btn.correct .option-letter {
+    background: var(--duo-green) !important;
+    border-color: var(--duo-green) !important;
+    border-bottom-color: var(--duo-green-bottom) !important;
+    color: #ffffff !important;
+    transform: scale(1.1) !important;
+}
+
+.option-btn.wrong .option-letter {
+    background: var(--duo-red) !important;
+    border-color: var(--duo-red) !important;
+    border-bottom-color: var(--duo-red-bottom) !important;
+    color: #ffffff !important;
+}
+
+/* 💊 BUBBLY PROGRESS BAR */
+.progress-bar-wrap {
+    height: 18px !important;
+    border-radius: 999px !important;
+    background: #e5e7eb !important;
+    padding: 3px !important;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.08) !important;
+    margin-bottom: 22px !important;
+}
+
+[data-theme="dark"] .progress-bar-wrap {
+    background: #334155 !important;
+}
+
+.progress-bar-fill {
+    height: 100% !important;
+    border-radius: 999px !important;
+    background: linear-gradient(90deg, #58cc02 0%, #79e02c 100%) !important;
+    box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.5), 0 2px 4px rgba(88, 204, 2, 0.3) !important;
+    transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+    position: relative !important;
+}
+
+.progress-bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 8px;
+    right: 8px;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.65);
+    border-radius: 999px;
+}
+
+/* 📦 QUESTION & HEADER CARDS (Tangible feel) */
+.quiz-header {
+    border: 2px solid var(--duo-border) !important;
+    border-bottom: 4px solid var(--duo-border-bottom) !important;
+    border-radius: 20px !important;
+    background: var(--duo-card-bg) !important;
+    padding: 18px 24px !important;
+    margin-bottom: 16px !important;
+}
+
+.question-card {
+    border: 2px solid var(--duo-border) !important;
+    border-bottom: 5px solid var(--duo-border-bottom) !important;
+    border-radius: 24px !important;
+    background: var(--duo-card-bg) !important;
+    padding: 32px !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03) !important;
+}
+
+.question-card h3 {
+    font-size: 21px !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
+    color: var(--duo-text) !important;
+    margin: 12px 0 20px !important;
+}
+
+.q-type-badge {
+    display: inline-block !important;
+    border-radius: 999px !important;
+    font-family: 'Nunito', sans-serif !important;
+    font-weight: 800 !important;
+    font-size: 13px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    padding: 5px 14px !important;
+    background: var(--duo-blue-light) !important;
+    color: var(--duo-blue-text) !important;
+    border: 2px solid #bae6fd !important;
+}
+
+.timer {
+    border-radius: 14px !important;
+    font-family: 'Nunito', sans-serif !important;
+    font-weight: 800 !important;
+    font-size: 15px !important;
+    padding: 6px 14px !important;
+    border: 2px solid #fecaca !important;
+    border-bottom: 3px solid #fca5a5 !important;
+    background: #fef2f2 !important;
+    color: #ef4444 !important;
+}
+
+/* 💡 EXPLANATION BOX (Friendly helper tip) */
+.explanation-box {
+    border-radius: 18px !important;
+    border: 2px solid #fef08a !important;
+    border-bottom: 4px solid #fde047 !important;
+    background: #fefce8 !important;
+    color: #854d0e !important;
+    padding: 18px 22px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    line-height: 1.7 !important;
+    margin-top: 20px !important;
+    box-shadow: 0 2px 6px rgba(250, 204, 21, 0.12) !important;
+}
+
+[data-theme="dark"] .explanation-box {
+    background: rgba(250, 204, 21, 0.1) !important;
+    border-color: rgba(250, 204, 21, 0.3) !important;
+    border-bottom-color: rgba(250, 204, 21, 0.5) !important;
+    color: #fef08a !important;
+}
+
+/* 🔊 SOUND TOGGLE BUTTON */
+.sound-toggle {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 12px !important;
+    border: 2px solid var(--duo-border) !important;
+    border-bottom: 3px solid var(--duo-border-bottom) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: var(--duo-card-bg) !important;
+    cursor: pointer !important;
+    color: var(--duo-text) !important;
+    transition: all 0.1s ease !important;
+}
+
+.sound-toggle:hover {
+    border-color: var(--duo-blue) !important;
+    background: var(--duo-blue-light) !important;
+    color: var(--duo-blue-text) !important;
+}
+
+.sound-toggle:active {
+    transform: translateY(2px) !important;
+    border-bottom-width: 1px !important;
+}
+
+.sound-toggle.muted {
+    opacity: 0.6 !important;
+    color: #94a3b8 !important;
+}
+
+/* 🃏 HOME & CEFR CARDS */
+.stat-item,
+.cefr-card,
+.type-card,
+.test-sel-card,
+.step-item {
+    border: 2px solid var(--duo-border) !important;
+    border-bottom: 4px solid var(--duo-border-bottom) !important;
+    border-radius: 20px !important;
+    background: var(--duo-card-bg) !important;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.stat-item:hover,
+.cefr-card:hover,
+.type-card:hover,
+.test-sel-card:hover,
+.step-item:hover {
+    transform: translateY(-4px) !important;
+    border-color: var(--duo-blue) !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06) !important;
+}
+
+.type-card.featured,
+.test-sel-card.selected {
+    border-color: var(--duo-green) !important;
+    border-bottom: 4px solid var(--duo-green-bottom) !important;
+    background: var(--duo-green-light) !important;
+}
+
+/* ✨ ANIMATIONS */
+@keyframes duoSuccessPop {
+    0% { transform: scale(0.96); }
+    50% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+}
+
+@keyframes duoWobble {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+}
+
+@keyframes duoFloatUp {
+    0% {
+        transform: translate(0, 0) scale(0.7) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(var(--tx, 0px), var(--ty, -70px)) scale(1.2) rotate(var(--tr, 360deg));
+        opacity: 0;
+    }
+}
+
+.duo-confetti-particle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 99999;
+    border-radius: 3px;
+    animation: duoFloatUp 0.85s cubic-bezier(0.25, 0.9, 0.35, 1) forwards;
+}
+
+/* 🏆 RESULT SCREEN POLISH */
+.result-level-circle {
+    border: 4px solid #ffffff !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12) !important;
+    animation: duoSuccessPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
