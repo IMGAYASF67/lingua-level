@@ -88,6 +88,25 @@ async function exportSeed() {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(SEED_DB, Buffer.from(seed.export()));
 
+    // Sync audio files from DATA_DIR/uploads/audio to public/uploads/audio so Git tracks them
+    const sourceAudioDir = path.join(DATA_DIR, 'uploads', 'audio');
+    const targetAudioDir = path.resolve(__dirname, 'public', 'uploads', 'audio');
+    if (fs.existsSync(sourceAudioDir)) {
+        fs.mkdirSync(targetAudioDir, { recursive: true });
+        let audioCopied = 0;
+        for (const file of fs.readdirSync(sourceAudioDir)) {
+            const src = path.join(sourceAudioDir, file);
+            const dst = path.join(targetAudioDir, file);
+            if (fs.statSync(src).isFile() && !fs.existsSync(dst)) {
+                fs.copyFileSync(src, dst);
+                audioCopied++;
+            }
+        }
+        if (audioCopied > 0) {
+            console.log(`📁 Synced ${audioCopied} audio file(s) to public/uploads/audio for deployment.`);
+        }
+    }
+
     source.close();
     seed.close();
 
