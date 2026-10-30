@@ -253,7 +253,21 @@ function navigateTo(page, mode) {
     if (page === 'admin') renderAdmin();
 }
 
-document.getElementById('hamburger').addEventListener('click', () => document.getElementById('navLinks').classList.toggle('open'));
+document.getElementById('hamburger').addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.getElementById('navLinks').classList.toggle('open');
+});
+
+// Close mobile navigation drawer when clicking outside
+document.addEventListener('click', (e) => {
+    const navLinks = document.getElementById('navLinks');
+    const hamburger = document.getElementById('hamburger');
+    if (navLinks && navLinks.classList.contains('open')) {
+        if (!navLinks.contains(e.target) && !hamburger.contains(e.target)) {
+            navLinks.classList.remove('open');
+        }
+    }
+});
 
 function scrollToEl(id) { 
     navigateTo('home'); 
