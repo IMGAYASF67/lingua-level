@@ -36,6 +36,9 @@ let practiceCorrect = 0, practiceTotal = 0, testInProgress = false, isGenerating
 // Practice State
 let practiceUsedIds = new Set();
 
+// Answer timestamp tracking — records when each answer was given (ms since epoch)
+let answerTimestamps = [];
+
 // CAT State (Simplified - logic moved to backend)
 let catEstimatedLevel = 2; // index into LEVEL_ORDER, starts at B1
 let catTotalBatches = 6; // 6 for normal (30 qs), 10 for full (50 qs)
@@ -396,11 +399,12 @@ async function fetchNextBatch(isFirst = false) {
 
     try {
         const submissions = isFirst ? [] : quizQuestions.map((q, i) => {
-            if (userAnswers[i] !== undefined && userAnswers[i] !== -1) {
-                return { id: q.id, answer: userAnswers[i] };
-            }
-            return null;
-        }).filter(s => s !== null);
+            return {
+                id: q.id,
+                answer: userAnswers[i] !== undefined ? userAnswers[i] : -1,
+                answeredAt: answerTimestamps[i] || 0
+            };
+        });
 
         const res = await fetch('/api/next-batch', {
             method: 'POST',
@@ -420,6 +424,7 @@ async function fetchNextBatch(isFirst = false) {
 
         quizQuestions = quizQuestions.concat(newBatch);
         userAnswers = userAnswers.concat(new Array(newBatch.length).fill(-1));
+        answerTimestamps = answerTimestamps.concat(new Array(newBatch.length).fill(0));
         catCurrentBatch++;
         
         if (!isFirst) {
@@ -459,6 +464,7 @@ async function startTest() {
         catTotalBatches = selectedMode === 'normal' ? 6 : 10;
         quizQuestions = [];
         userAnswers = [];
+        answerTimestamps = [];
         
         // Show loading state while fetching first batch
         qc.style.opacity = '0.5';
@@ -602,6 +608,7 @@ async function selectAnswer(idx) {
     } else { 
         SoundFX.click();
         userAnswers[currentQIdx] = idx; 
+        answerTimestamps[currentQIdx] = Date.now();
         highlightSelected(); 
         updateQNav(); 
     }
@@ -809,7 +816,11 @@ async function submitTestLegacy() {
     rc.style.display = 'block';
     rc.innerHTML = '<div style="text-align:center;padding:50px"><i class="fas fa-spinner fa-spin fa-3x" style="color:var(--primary);margin-bottom:15px"></i><br>กำลังประมวลผลผลลัพธ์...</div>';
     
-    const submissions = quizQuestions.map((q, i) => ({ id: q.id, answer: userAnswers[i] === undefined ? -1 : userAnswers[i] }));
+    const submissions = quizQuestions.map((q, i) => ({
+        id: q.id,
+        answer: userAnswers[i] === undefined ? -1 : userAnswers[i],
+        answeredAt: answerTimestamps[i] || 0
+    }));
     
     let evaluatedResults = [];
     try {
@@ -967,7 +978,11 @@ async function submitTest() {
     rc.style.display = 'block';
     rc.innerHTML = '<div style="text-align:center;padding:50px"><i class="fas fa-spinner fa-spin fa-3x" style="color:var(--primary);margin-bottom:15px"></i><br>กำลังประมวลผลระดับภาษา...</div>';
 
-    const submissions = quizQuestions.map((q, i) => ({ id: q.id, answer: userAnswers[i] === undefined ? -1 : userAnswers[i] }));
+    const submissions = quizQuestions.map((q, i) => ({
+        id: q.id,
+        answer: userAnswers[i] === undefined ? -1 : userAnswers[i],
+        answeredAt: answerTimestamps[i] || 0
+    }));
     let evaluatedResults = [];
     let assessment = null;
 

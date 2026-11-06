@@ -137,12 +137,12 @@ const SKILL_KEY = {
     Listening: 'listening'
 };
 const LEVEL_THRESHOLDS = {
-    A1: 0.55,
-    A2: 0.58,
+    A1: 0.50,
+    A2: 0.55,
     B1: 0.60,
-    B2: 0.62,
-    C1: 0.65,
-    C2: 0.68
+    B2: 0.65,
+    C1: 0.70,
+    C2: 0.75
 };
 const LEVEL_GUIDANCE = {
     A1: {
@@ -247,10 +247,65 @@ function skillKey(skill) {
     return SKILL_KEY[skill] || String(skill || 'Grammar').toLowerCase().replace(/\s+/g, '_');
 }
 
+/**
+ * Infer a more useful difficulty when the stored value is the uninformative default (3).
+ * Uses the question's CEFR level as a proxy: A1→1, A2→2, B1→2, B2→3, C1→4, C2→5.
+ * Questions that already have a non-default difficulty are returned unchanged.
+ */
+const LEVEL_IMPLIED_DIFFICULTY = { A1: 1, A2: 2, B1: 2, B2: 3, C1: 4, C2: 5 };
+function effectiveDifficulty(question) {
+    const stored = Number(question.difficulty || 3);
+    if (stored !== 3) return stored; // admin explicitly set it — trust it
+    return LEVEL_IMPLIED_DIFFICULTY[question.level] ?? 3;
+}
+
 function questionWeight(question) {
     const levelIdx = LEVEL_INDEX[question.level] ?? 0;
-    const difficulty = clamp(Number(question.difficulty || 3), 1, 5);
-    return 1 + (levelIdx * 0.35) + ((difficulty - 3) * 0.12);
+    const difficulty = clamp(effectiveDifficulty(question), 1, 5);
+    // Higher-level and harder questions carry more discriminating power
+    return 1 + (levelIdx * 0.35) + ((difficulty - 3) * 0.18);
+}
+
+/**
+ * Lightweight IRT-inspired ability estimator.
+ * Uses a recency-weighted running average of (levelIdx + answerDelta).
+ * Recent answers get exponentially more weight so the estimate reacts quickly.
+ *
+ * @param {Array<{id, answer}>} submissions - answered questions in order
+ * @returns {number} ability estimate as a continuous index (0–5 scale)
+ */
+function estimateAbility(submissions) {
+    if (!submissions || submissions.length === 0) return 2; // Start at B1
+    // Sort chronologically by answeredAt if timestamps are present
+    const ordered = [...submissions].sort((a, b) => {
+        const tA = Number(a?.answeredAt) || 0;
+        const tB = Number(b?.answeredAt) || 0;
+        return tA - tB;
+    });
+    let weightedSum = 0;
+    let totalWeight = 0;
+    const n = ordered.length;
+    ordered.forEach((sub, pos) => {
+        const question = getQuestionById(sub.id);
+        if (!question) return;
+        const userAnswer = Number(sub.answer);
+        const isCorrect = Number.isInteger(userAnswer) && userAnswer >= 0 && userAnswer === Number(question.correct);
+        const levelIdx = LEVEL_INDEX[question.level] ?? 0;
+        const difficulty = clamp(effectiveDifficulty(question), 1, 5);
+        // Correct on hard question → big upward push; wrong on easy → big downward push
+        const diffFactor = (difficulty - 3) * 0.08;
+        const delta = isCorrect
+            ? 0.50 + diffFactor
+            : -0.70 - diffFactor;
+        const baseWeight = questionWeight(question);
+        // Recency decay: more recent answer = higher weight (pos 0 = oldest)
+        const recency = Math.exp(((pos + 1) / n) * 0.9);
+        const w = baseWeight * recency;
+        weightedSum += (levelIdx + delta) * w;
+        totalWeight += w;
+    });
+    if (totalWeight === 0) return 2;
+    return weightedSum / totalWeight; // continuous float, NOT rounded yet
 }
 
 function emptySkillStats() {
@@ -281,8 +336,9 @@ function buildAssessment(submissions) {
     let correct = 0;
     let total = 0;
     let answeredCount = 0;
-    let weightedIndexSum = 0;
-    let totalWeight = 0;
+
+    // Separate answered vs unanswered for the ability estimator
+    const answeredSubs = [];
 
     submissions.forEach(sub => {
         const question = getQuestionById(sub.id);
@@ -295,11 +351,12 @@ function buildAssessment(submissions) {
         const isAnswered = userAnswer >= 0;
         const isCorrect = isAnswered && userAnswer === Number(question.correct);
         const skill = normalizeSkill(question.skill, question.type);
-        const weight = questionWeight(question);
-        const levelIdx = LEVEL_INDEX[question.level] ?? 0;
 
         total++;
-        if (isAnswered) answeredCount++;
+        if (isAnswered) {
+            answeredCount++;
+            answeredSubs.push(sub);
+        }
         if (isCorrect) correct++;
 
         const s = skillStats[skill] || (skillStats[skill] = { name: skill, correct: 0, total: 0, pct: 0 });
@@ -317,13 +374,6 @@ function buildAssessment(submissions) {
         l.total++;
         if (isCorrect) l.correct++;
 
-        const difficulty = clamp(Number(question.difficulty || 3), 1, 5);
-        const answerDelta = isCorrect
-            ? 0.45 + Math.max(0, difficulty - 3) * 0.06
-            : -0.65 - Math.max(0, difficulty - 3) * 0.05;
-        weightedIndexSum += (levelIdx + answerDelta) * weight;
-        totalWeight += weight;
-
         results.push({
             id: question.id,
             isCorrect,
@@ -333,7 +383,7 @@ function buildAssessment(submissions) {
             level: question.level,
             skill,
             type: question.type,
-            difficulty: question.difficulty || 3,
+            difficulty: effectiveDifficulty(question),
             topic: question.topic || '',
             question: question.question,
             options: question.options,
@@ -347,21 +397,32 @@ function buildAssessment(submissions) {
         stat.pct = stat.total ? Math.round((stat.correct / stat.total) * 100) : 0;
     });
 
+    // --- Level breakdown with strict ceiling rule ---
+    // A level is "clearly weak" if it has >=3 questions and <40% correct.
+    // This is stricter than 2 questions / 45% threshold to reduce false floors.
     let highestPassedIdx = 0;
-    let firstWeakLowerIdx = null;
+    let strictCeilingIdx = null;
     const levelBreakdown = LEVEL_ORDER.map(level => {
         const stat = levelStats[level];
         stat.pct = stat.total ? Math.round((stat.correct / stat.total) * 100) : 0;
         stat.passed = stat.total > 0 && (stat.correct / stat.total) >= (LEVEL_THRESHOLDS[level] || 0.6);
         if (stat.passed) highestPassedIdx = Math.max(highestPassedIdx, LEVEL_INDEX[level]);
-        if (stat.total >= 2 && stat.pct < 45 && firstWeakLowerIdx === null) firstWeakLowerIdx = LEVEL_INDEX[level];
+        // Only impose ceiling when we have enough data for that level (≥3 qs) AND performance is clearly poor
+        if (stat.total >= 3 && stat.pct < 40 && strictCeilingIdx === null) {
+            strictCeilingIdx = LEVEL_INDEX[level];
+        }
         return stat;
     });
 
-    let estimatedLevelIdx = totalWeight ? Math.round(weightedIndexSum / totalWeight) : 0;
-    estimatedLevelIdx = clamp(estimatedLevelIdx, 0, LEVEL_ORDER.length - 1);
+    // --- IRT-inspired continuous ability estimate ---
+    const rawAbility = estimateAbility(answeredSubs); // continuous float 0–5
+    let estimatedLevelIdx = clamp(Math.round(rawAbility), 0, LEVEL_ORDER.length - 1);
+
+    // Anchoring: never go below highest confirmed pass, never go above a confirmed ceiling
     estimatedLevelIdx = Math.max(estimatedLevelIdx, highestPassedIdx);
-    if (firstWeakLowerIdx !== null) estimatedLevelIdx = Math.min(estimatedLevelIdx, firstWeakLowerIdx);
+    if (strictCeilingIdx !== null) estimatedLevelIdx = Math.min(estimatedLevelIdx, strictCeilingIdx);
+
+    // Early-test guard: cap at B1 when we have too few answers to be confident
     if (answeredCount < 8) estimatedLevelIdx = Math.min(estimatedLevelIdx, 2);
 
     const level = LEVEL_ORDER[estimatedLevelIdx];
@@ -370,11 +431,27 @@ function buildAssessment(submissions) {
     const skillCoverage = SKILLS.filter(skill => (skillStats[skill]?.total || 0) > 0).length;
     const levelCoverage = levelBreakdown.filter(item => item.total > 0).length;
     const unanswered = Math.max(0, total - answeredCount);
+
+    // Confidence: reward consistency (more levels covered, more skills tested) and penalise guessing / unanswered
+    // Bonus for a consistent performance near the estimated level (rawAbility close to integer = less uncertainty)
+    const abilityJitter = Math.abs(rawAbility - estimatedLevelIdx); // 0=very consistent, 0.49=max uncertain
+    const consistencyBonus = Math.round((0.5 - abilityJitter) * 12);
+
+    // EDGE 7: Target-band coverage check (questions within ±1 of estimated level)
+    const targetBandCount = levelBreakdown.reduce((sum, item) => {
+        const diff = Math.abs((LEVEL_INDEX[item.level] ?? 0) - estimatedLevelIdx);
+        return diff <= 1 ? sum + item.total : sum;
+    }, 0);
+    const targetBandRatio = total > 0 ? targetBandCount / total : 1;
+    const offTargetPenalty = targetBandRatio < 0.6 ? Math.round((0.6 - targetBandRatio) * 20) : 0;
+
     const confidence = Math.round(clamp(
-        38 + Math.min(35, answeredCount * 1.1) + skillCoverage * 5 + levelCoverage * 3 - unanswered * 1.2,
+        40 + Math.min(32, answeredCount * 1.1) + skillCoverage * 4 + levelCoverage * 3
+            + consistencyBonus - unanswered * 1.5 - offTargetPenalty,
         35,
         96
     ));
+
     const sortedSkills = Object.values(skillStats)
         .filter(item => item.total > 0)
         .sort((a, b) => b.pct - a.pct);
@@ -426,12 +503,54 @@ function pickAdaptiveBatch(submissions, currentLevelIdx, mode) {
     const validSubmissions = (submissions || []).filter(s => s && s.id !== undefined && s.answer !== -1);
     let estimatedLevelIdx = Number.isInteger(Number(currentLevelIdx)) ? Number(currentLevelIdx) : 2;
 
+    let highestPassedIdx = -1;
+    // --- Ability estimation using recency-weighted IRT ---
     if (validSubmissions.length > 0) {
+        const rawAbility = estimateAbility(validSubmissions);
+        estimatedLevelIdx = clamp(Math.round(rawAbility), 0, LEVEL_ORDER.length - 1);
+
+        // Also run buildAssessment to enforce hard anchors (passed levels, confirmed ceilings)
         const { assessment } = buildAssessment(validSubmissions);
-        estimatedLevelIdx = assessment.estimatedLevelIdx;
+        // Trust buildAssessment's anchored estimate but blend it with the IRT estimate
+        // when they disagree by >1 level, prefer the more conservative (lower) one to avoid over-estimation
+        const anchoredIdx = assessment.estimatedLevelIdx;
+        estimatedLevelIdx = Math.abs(estimatedLevelIdx - anchoredIdx) > 1
+            ? Math.min(estimatedLevelIdx, anchoredIdx)
+            : anchoredIdx;
+
+        if (assessment && Array.isArray(assessment.levelBreakdown)) {
+            assessment.levelBreakdown.forEach((stat, idx) => {
+                if (stat.passed) highestPassedIdx = Math.max(highestPassedIdx, idx);
+            });
+        }
     }
     estimatedLevelIdx = clamp(estimatedLevelIdx, 0, LEVEL_ORDER.length - 1);
 
+    // --- Streak detector: 3+ correct → try one level up; 3+ wrong → step down ---
+    // Sort chronologically by answeredAt if timestamps are present, then take the last 5
+    const chronologicalSubs = [...validSubmissions].sort((a, b) => {
+        const tA = Number(a?.answeredAt) || 0;
+        const tB = Number(b?.answeredAt) || 0;
+        return tA - tB;
+    });
+    const recentAnswered = chronologicalSubs.slice(-5);
+    let streak = 0; // positive = correct streak, negative = wrong streak
+    for (const sub of recentAnswered) {
+        const q = getQuestionById(sub.id);
+        if (!q) continue;
+        const isCorrect = Number(sub.answer) === Number(q.correct);
+        if (isCorrect) {
+            streak = streak >= 0 ? streak + 1 : 1;
+        } else {
+            streak = streak <= 0 ? streak - 1 : -1;
+        }
+    }
+    // Apply streak nudge (soft: add one exploratory question at streak-shifted level)
+    let streakNudgeIdx = estimatedLevelIdx;
+    if (streak >= 3) streakNudgeIdx = clamp(estimatedLevelIdx + 1, 0, LEVEL_ORDER.length - 1);
+    if (streak <= -3) streakNudgeIdx = clamp(estimatedLevelIdx - 1, 0, LEVEL_ORDER.length - 1);
+
+    // --- Skill balance tracking ---
     const answeredSkillCounts = selectableSkills.reduce((acc, skill) => ({ ...acc, [skill]: 0 }), {});
     (submissions || []).forEach(sub => {
         const question = sub && sub.id !== undefined ? getQuestionById(sub.id) : null;
@@ -442,6 +561,8 @@ function pickAdaptiveBatch(submissions, currentLevelIdx, mode) {
 
     const selected = [];
     const selectedIds = new Set();
+
+    // Candidate levels: current ± 1 as fallback pool
     const candidateLevels = [
         LEVEL_ORDER[estimatedLevelIdx],
         estimatedLevelIdx < LEVEL_ORDER.length - 1 ? LEVEL_ORDER[estimatedLevelIdx + 1] : null,
@@ -476,12 +597,24 @@ function pickAdaptiveBatch(submissions, currentLevelIdx, mode) {
         return false;
     }
 
+    // --- Adaptive level plan per slot ---
+    // Slots: [cur, cur, cur-or-nudge(streak), cur+1(probe harder), cur-1(confirm softer)]
+    // The streak nudge replaces one of the "current" slots with an exploratory question.
+    const above = estimatedLevelIdx < LEVEL_ORDER.length - 1 ? [LEVEL_ORDER[estimatedLevelIdx + 1]] : candidateLevels;
+    // EDGE 6: Asymmetric probing. If the learner has already passed at or above estimatedLevelIdx,
+    // probing downward gives zero new information. Probe upward or reinforce current level instead.
+    const hasPassedCurrentOrHigher = highestPassedIdx >= estimatedLevelIdx;
+    const below = hasPassedCurrentOrHigher
+        ? (estimatedLevelIdx < LEVEL_ORDER.length - 1 ? [LEVEL_ORDER[estimatedLevelIdx + 1]] : [LEVEL_ORDER[estimatedLevelIdx]])
+        : (estimatedLevelIdx > 0 ? [LEVEL_ORDER[estimatedLevelIdx - 1]] : candidateLevels);
+    const nudge = streakNudgeIdx !== estimatedLevelIdx ? [LEVEL_ORDER[streakNudgeIdx]] : [LEVEL_ORDER[estimatedLevelIdx]];
+
     const levelPlan = [
-        [LEVEL_ORDER[estimatedLevelIdx]],
-        [LEVEL_ORDER[estimatedLevelIdx]],
-        [LEVEL_ORDER[estimatedLevelIdx]],
-        estimatedLevelIdx < LEVEL_ORDER.length - 1 ? [LEVEL_ORDER[estimatedLevelIdx + 1]] : candidateLevels,
-        estimatedLevelIdx > 0 ? [LEVEL_ORDER[estimatedLevelIdx - 1]] : candidateLevels
+        [LEVEL_ORDER[estimatedLevelIdx]], // core 1
+        [LEVEL_ORDER[estimatedLevelIdx]], // core 2
+        nudge,                            // streak-adjusted exploratory
+        above,                            // probe one level higher
+        below                             // confirm one level lower
     ];
 
     for (const levels of levelPlan) {
@@ -490,6 +623,8 @@ function pickAdaptiveBatch(submissions, currentLevelIdx, mode) {
         if (selected.length >= (reserveListeningSlot ? BATCH_SIZE - 1 : BATCH_SIZE)) break;
         takeOne(levels, preferredSkills());
     }
+
+    // Ensure at least one listening question per batch if the skill is available
     if (
         selected.length < BATCH_SIZE &&
         selectableSkills.includes('Listening') &&
@@ -497,6 +632,8 @@ function pickAdaptiveBatch(submissions, currentLevelIdx, mode) {
     ) {
         takeOne(candidateLevels, ['Listening']) || takeOne(LEVEL_ORDER, ['Listening']);
     }
+
+    // Fill remaining slots with any available question at candidate levels, then globally
     while (selected.length < BATCH_SIZE && takeOne(candidateLevels, preferredSkills())) {}
     while (selected.length < BATCH_SIZE && takeOne(LEVEL_ORDER, preferredSkills())) {}
 
