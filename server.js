@@ -25,6 +25,7 @@ loadEnvFile();
 
 const {
     pool: userPool,
+    usePostgres,
     initUserDatabase,
     createUser,
     authenticateUser,
@@ -48,6 +49,7 @@ const {
     setQuestionActive,
     importQuestionsBulk,
     getAdminSummary,
+    createSessionStore,
 } = require('./database');
 
 const app = express();
@@ -676,7 +678,9 @@ async function startServer() {
     // Session middleware — ต้องอยู่ก่อน routes
     const PgSessionStore = connectPgSimple(session);
     app.use(session({
-        store: new PgSessionStore({ pool: userPool, tableName: 'user_sessions', createTableIfMissing: true }),
+        store: usePostgres
+            ? new PgSessionStore({ pool: userPool, tableName: 'user_sessions', createTableIfMissing: true })
+            : new (createSessionStore(session))(),
         secret: SESSION_SECRET,
         resave: false,
         saveUninitialized: false,

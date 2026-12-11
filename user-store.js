@@ -1,20 +1,23 @@
 const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
+const localDatabase = require('./database');
 
-if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL is required for the PostgreSQL user store.');
-}
+const usePostgres = Boolean(process.env.DATABASE_URL);
 
-const pool = new Pool({
+const pool = usePostgres ? new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: { rejectUnauthorized: false },
     max: Number(process.env.PG_POOL_MAX || 5),
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000
-});
+}) : null;
 
 async function initUserDatabase() {
+    if (!usePostgres) {
+        console.log('ℹ️ DATABASE_URL not set; using local SQLite for users and sessions.');
+        return;
+    }
     await pool.query(`
         CREATE TABLE IF NOT EXISTS users (
             id TEXT PRIMARY KEY,
@@ -56,6 +59,7 @@ async function initUserDatabase() {
 }
 
 async function createUser(username, password, nickname, role = 'user') {
+    if (!usePostgres) return localDatabase.createUser(username, password, nickname, role);
     const id = uuidv4();
     const userRole = role === 'admin' ? 'admin' : 'user';
     try {
@@ -73,6 +77,7 @@ async function createUser(username, password, nickname, role = 'user') {
 }
 
 async function authenticateUser(username, password) {
+    if (!usePostgres) return localDatabase.authenticateUser(username, password);
     const { rows } = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
     const user = rows[0];
     if (!user || !bcrypt.compareSync(password, user.password_hash)) return null;
@@ -81,6 +86,7 @@ async function authenticateUser(username, password) {
 }
 
 async function getUserById(id) {
+    if (!usePostgres) return localDatabase.getUserById(id);
     const { rows } = await pool.query(
         'SELECT id, username, nickname, avatar_color, role, created_at FROM users WHERE id = $1', [id]
     );
@@ -88,6 +94,7 @@ async function getUserById(id) {
 }
 
 async function updateProfile(userId, data) {
+    if (!usePostgres) return localDatabase.updateProfile(userId, data);
     const fields = [];
     const values = [];
     if (data.nickname !== undefined) { values.push(data.nickname); fields.push(`nickname = $${values.length}`); }
@@ -99,6 +106,7 @@ async function updateProfile(userId, data) {
 }
 
 async function saveTestResult(userId, result) {
+    if (!usePostgres) return localDatabase.saveTestResult(userId, result);
     const id = result.id || uuidv4();
     await pool.query(
         `INSERT INTO test_history (id, user_id, date, mode, score, level, time_taken, answers, breakdown, level_breakdown)
@@ -111,6 +119,7 @@ async function saveTestResult(userId, result) {
 }
 
 async function getTestHistory(userId) {
+    if (!usePostgres) return localDatabase.getTestHistory(userId);
     const { rows } = await pool.query('SELECT * FROM test_history WHERE user_id = $1 ORDER BY date DESC', [userId]);
     return rows.map(row => ({
         id: row.id, date: row.date, mode: row.mode, score: row.score, level: row.level,
@@ -119,14 +128,20 @@ async function getTestHistory(userId) {
 }
 
 async function deleteTestResult(userId, resultId) {
+    if (!usePostgres) return localDatabase.deleteTestResult(userId, resultId);
     await pool.query('DELETE FROM test_history WHERE id = $1 AND user_id = $2', [resultId, userId]);
 }
 
 async function clearTestHistory(userId) {
+    if (!usePostgres) return localDatabase.clearTestHistory(userId);
     await pool.query('DELETE FROM test_history WHERE user_id = $1', [userId]);
 }
 
 async function getUserSummary() {
+    if (!usePostgres) {
+        const summary = localDatabase.getAdminSummary();
+        return { users: summary.users, results: summary.results, averageScore: summary.averageScore };
+    }
     const { rows } = await pool.query(`
         SELECT (SELECT COUNT(*) FROM users)::int AS users,
                (SELECT COUNT(*) FROM test_history)::int AS results,
@@ -136,6 +151,6 @@ async function getUserSummary() {
 }
 
 module.exports = {
-    pool, initUserDatabase, createUser, authenticateUser, getUserById, updateProfile,
+    pool, usePostgres, initUserDatabase, createUser, authenticateUser, getUserById, updateProfile,
     saveTestResult, getTestHistory, deleteTestResult, clearTestHistory, getUserSummary
 };
