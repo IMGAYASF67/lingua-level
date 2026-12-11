@@ -2526,6 +2526,21 @@ h5,
     -webkit-text-fill-color: currentColor;
 }
 
+.nav-logo-img {
+    height: 42px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+[data-theme="dark"] .nav-logo-img {
+    background: #fff;
+    padding: 4px 10px;
+    height: 44px;
+    border-radius: 10px;
+}
+
 .nav-links {
     gap: 4px;
     padding: 5px;
@@ -2996,6 +3011,13 @@ h5,
 
 .footer .nav-logo span {
     color: #fff !important;
+}
+
+.footer .nav-logo-img {
+    background: #fff;
+    padding: 5px 12px;
+    height: 48px;
+    border-radius: 10px;
 }
 
 .quiz-container,

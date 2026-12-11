@@ -560,6 +560,15 @@ button, a, input, select, textarea, .option-btn, .test-sel-card, .cefr-card {
         font-size: 18px !important;
     }
 
+    .nav-logo-img {
+        height: 36px;
+    }
+
+    [data-theme="dark"] .nav-logo-img {
+        height: 38px;
+        padding: 3px 8px;
+    }
+
     .nav-controls {
         gap: 4px !important;
     }
