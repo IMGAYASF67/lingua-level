@@ -68,13 +68,15 @@ async function initDatabase() {
 
     // ถ้าไฟล์ database มีอยู่แล้ว ให้โหลด
     const SEED_PATH = path.join(DATA_DIR, 'lingua_level_seed.db');
+    const REPO_SEED_PATH = path.join(__dirname, 'data', 'lingua_level_seed.db');
     if (fs.existsSync(DB_PATH)) {
         const fileBuffer = fs.readFileSync(DB_PATH);
         db = new SQL.Database(fileBuffer);
-    } else if (fs.existsSync(SEED_PATH)) {
+    } else if (fs.existsSync(SEED_PATH) || fs.existsSync(REPO_SEED_PATH)) {
         // First deploy — bootstrap from the seed (questions only, no user data)
         console.log('📦 Main database not found; bootstrapping from seed database…');
-        const seedBuffer = fs.readFileSync(SEED_PATH);
+        const seedPath = fs.existsSync(SEED_PATH) ? SEED_PATH : REPO_SEED_PATH;
+        const seedBuffer = fs.readFileSync(seedPath);
         db = new SQL.Database(seedBuffer);
     } else {
         db = new SQL.Database();

@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "English Assessment Quiz Backend",
   "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
     "check": "node --check server.js && node --check database.js && node --check seed-db.js && node --check public/script.js",

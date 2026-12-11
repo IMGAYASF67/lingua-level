@@ -91,6 +91,10 @@ app.use((req, res, next) => {
     next();
 });
 
+app.get('/healthz', (req, res) => {
+    res.sendStatus(200);
+});
+
 app.use(cors({
     credentials: true,
     origin(origin, callback) {
