@@ -4,6 +4,7 @@ const fs = require('fs');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const session = require('express-session');
+const connectPgSimple = require('connect-pg-simple');
 
 function loadEnvFile() {
     const envPath = path.join(__dirname, '.env');
@@ -23,6 +24,20 @@ function loadEnvFile() {
 loadEnvFile();
 
 const {
+    pool: userPool,
+    initUserDatabase,
+    createUser,
+    authenticateUser,
+    getUserById,
+    updateProfile,
+    saveTestResult,
+    getTestHistory,
+    deleteTestResult,
+    clearTestHistory,
+    getUserSummary
+} = require('./user-store');
+
+const {
     initDatabase,
     getAllQuestions,
     getAllQuestionsSanitized,
@@ -33,15 +48,6 @@ const {
     setQuestionActive,
     importQuestionsBulk,
     getAdminSummary,
-    createUser,
-    authenticateUser,
-    getUserById,
-    updateProfile,
-    saveTestResult,
-    getTestHistory,
-    deleteTestResult,
-    clearTestHistory,
-    createSessionStore
 } = require('./database');
 
 const app = express();
@@ -66,6 +72,7 @@ function ensureProductionConfig() {
     if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET === DEV_SESSION_SECRET) missing.push('SESSION_SECRET');
     if (!process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD === 'Admin1234') missing.push('ADMIN_PASSWORD');
     if (!process.env.ALLOWED_ORIGINS) missing.push('ALLOWED_ORIGINS');
+    if (!process.env.DATABASE_URL) missing.push('DATABASE_URL');
     if (missing.length) {
         throw new Error(`Missing or unsafe production configuration: ${missing.join(', ')}`);
     }
@@ -200,11 +207,11 @@ function shuffle(a) {
     return a;
 }
 
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
     if (!req.session || !req.session.userId) {
         return res.status(401).json({ error: 'กรุณาเข้าสู่ระบบก่อน' });
     }
-    const user = getUserById(req.session.userId);
+    const user = await getUserById(req.session.userId);
     if (!user) {
         req.session.destroy(() => {});
         return res.status(401).json({ error: 'Session expired. Please login again.' });
@@ -213,13 +220,13 @@ function requireAuth(req, res, next) {
     next();
 }
 
-function requireAdmin(req, res, next) {
-    requireAuth(req, res, () => {
-        if (!req.currentUser || req.currentUser.role !== 'admin') {
-            return res.status(403).json({ error: 'Admin access required.' });
-        }
-        next();
-    });
+async function requireAdmin(req, res, next) {
+    await requireAuth(req, res, () => {});
+    if (res.headersSent) return;
+    if (!req.currentUser || req.currentUser.role !== 'admin') {
+        return res.status(403).json({ error: 'Admin access required.' });
+    }
+    next();
 }
 
 function isStrongPassword(password) {
@@ -662,13 +669,14 @@ function safeAudioFilename(originalName) {
 /* === Start Server (async — DB + session ก่อน routes) === */
 async function startServer() {
     await initDatabase();
+    await initUserDatabase();
     migrateLegacyAudioFiles();
     console.log('✅ Database initialized');
 
     // Session middleware — ต้องอยู่ก่อน routes
-    const SQLiteSessionStore = createSessionStore(session);
+    const PgSessionStore = connectPgSimple(session);
     app.use(session({
-        store: new SQLiteSessionStore(),
+        store: new PgSessionStore({ pool: userPool, tableName: 'user_sessions', createTableIfMissing: true }),
         secret: SESSION_SECRET,
         resave: false,
         saveUninitialized: false,
@@ -681,22 +689,22 @@ async function startServer() {
     }));
 
     // ==================== AUTH ====================
-    app.post('/api/auth/register', authLimiter, (req, res) => {
+    app.post('/api/auth/register', authLimiter, async (req, res) => {
         const { username, password, nickname } = req.body;
         if (!username || !password) return res.status(400).json({ error: 'กรุณากรอก username และ password' });
         if (username.length < 3 || username.length > 30) return res.status(400).json({ error: 'Username ต้องมี 3-30 ตัวอักษร' });
         if (!isStrongPassword(password)) return res.status(400).json({ error: 'Password ต้องมีอย่างน้อย 8 ตัวอักษร และมีทั้งตัวอักษรกับตัวเลข' });
         if (!/^[a-zA-Z0-9_-]+$/.test(username)) return res.status(400).json({ error: 'Username ใช้ได้แค่ตัวอักษรภาษาอังกฤษ, ตัวเลข, _ และ -' });
-        const user = createUser(username, password, cleanNickname(nickname));
+        const user = await createUser(username, password, cleanNickname(nickname));
         if (!user) return res.status(409).json({ error: 'Username นี้ถูกใช้แล้ว' });
         req.session.userId = user.id;
         res.json({ success: true, user });
     });
 
-    app.post('/api/auth/login', authLimiter, (req, res) => {
+    app.post('/api/auth/login', authLimiter, async (req, res) => {
         const { username, password } = req.body;
         if (!username || !password) return res.status(400).json({ error: 'กรุณากรอก username และ password' });
-        const user = authenticateUser(username, password);
+        const user = await authenticateUser(username, password);
         if (!user) return res.status(401).json({ error: 'Username หรือ Password ไม่ถูกต้อง' });
         req.session.userId = user.id;
         res.json({ success: true, user });
@@ -710,9 +718,9 @@ async function startServer() {
         });
     });
 
-    app.get('/api/auth/me', (req, res) => {
+    app.get('/api/auth/me', async (req, res) => {
         if (!req.session || !req.session.userId) return res.json({ user: null });
-        const user = getUserById(req.session.userId);
+        const user = await getUserById(req.session.userId);
         if (!user) { req.session.destroy(() => {}); return res.json({ user: null }); }
         res.json({ user });
     });
@@ -722,44 +730,45 @@ async function startServer() {
         res.json({ profile: req.currentUser });
     });
 
-    app.put('/api/profile', requireAuth, (req, res) => {
+    app.put('/api/profile', requireAuth, async (req, res) => {
         const { nickname, avatar_color } = req.body;
         const profileUpdate = {
             nickname: cleanNickname(nickname),
             avatar_color: /^#[0-9A-Fa-f]{6}$/.test(String(avatar_color || '')) ? avatar_color : undefined
         };
-        updateProfile(req.session.userId, profileUpdate);
-        const user = getUserById(req.session.userId);
+        await updateProfile(req.session.userId, profileUpdate);
+        const user = await getUserById(req.session.userId);
         res.json({ success: true, profile: user });
     });
 
     // ==================== HISTORY ====================
-    app.post('/api/history/save', requireAuth, (req, res) => {
+    app.post('/api/history/save', requireAuth, async (req, res) => {
         const { result } = req.body;
         if (!result) return res.status(400).json({ error: 'Missing result data' });
         try {
-            const id = saveTestResult(req.session.userId, result);
+            const id = await saveTestResult(req.session.userId, result);
             res.json({ success: true, id });
         } catch (err) { res.status(500).json({ error: 'ไม่สามารถบันทึกผลได้' }); }
     });
 
-    app.get('/api/history', requireAuth, (req, res) => {
-        res.json({ history: getTestHistory(req.session.userId) });
+    app.get('/api/history', requireAuth, async (req, res) => {
+        res.json({ history: await getTestHistory(req.session.userId) });
     });
 
-    app.delete('/api/history/:id', requireAuth, (req, res) => {
-        deleteTestResult(req.session.userId, req.params.id);
+    app.delete('/api/history/:id', requireAuth, async (req, res) => {
+        await deleteTestResult(req.session.userId, req.params.id);
         res.json({ success: true });
     });
 
-    app.delete('/api/history', requireAuth, (req, res) => {
-        clearTestHistory(req.session.userId);
+    app.delete('/api/history', requireAuth, async (req, res) => {
+        await clearTestHistory(req.session.userId);
         res.json({ success: true });
     });
 
     // ==================== ADMIN ====================
-    app.get('/api/admin/summary', requireAdmin, (req, res) => {
-        res.json({ summary: getAdminSummary(), admin: req.currentUser });
+    app.get('/api/admin/summary', requireAdmin, async (req, res) => {
+        const [localSummary, userSummary] = await Promise.all([Promise.resolve(getAdminSummary()), getUserSummary()]);
+        res.json({ summary: { ...localSummary, ...userSummary }, admin: req.currentUser });
     });
 
     app.post('/api/admin/audio', requireAdmin, express.raw({

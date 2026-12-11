@@ -15,6 +15,8 @@ services:
         value: production
       - key: DATA_DIR
         value: /var/data/lingua-level
+      - key: DATABASE_URL
+        sync: false                  # Supabase Postgres connection string (keep secret)
       - key: SESSION_SECRET
         generateValue: true          # Render auto-generates a 64-char random string
       - key: ADMIN_PASSWORD

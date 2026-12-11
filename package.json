@@ -12,7 +12,8 @@
     "test": "npm run check",
     "test:api": "node test-api.js",
     "seed:export": "node seed-db.js",
-    "seed:apply": "node seed-db.js --apply"
+    "seed:apply": "node seed-db.js --apply",
+    "migrate:users": "node migrate-users.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -20,6 +21,8 @@
     "express": "^5.2.1",
     "express-rate-limit": "^8.4.1",
     "express-session": "^1.18.1",
+    "connect-pg-simple": "^10.0.0",
+    "pg": "^8.16.3",
     "sql.js": "^1.12.0",
     "uuid": "^11.1.0"
   }
