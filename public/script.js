@@ -344,7 +344,7 @@ function initStatsObserver() {
    TEST SELECTION
    ========================================================================== */
 function renderTestSelCards() { 
-    document.getElementById('testSelCards').innerHTML = MODES.map(m => `<div class="test-sel-card" data-mode="${m.id}" onclick="selectMode('${m.id}')"><div class="icon">${m.icon}</div><h3>${m.title}</h3><p>${m.desc}</p><div class="meta"><span>${m.qCount}</span><span>${m.time}</span></div><p style="font-size:13px;color:var(--text-sec)">${m.suitable}</p></div>`).join(''); 
+    document.getElementById('testSelCards').innerHTML = MODES.map(m => `<button type="button" class="test-sel-card" data-mode="${m.id}" aria-pressed="false" onclick="selectMode('${m.id}')"><span class="icon">${m.icon}</span><span class="mode-copy"><strong class="mode-title">${m.title}</strong><span class="mode-desc">${m.desc}</span><span class="meta"><span>${m.qCount}</span><span>${m.time}</span></span><span class="mode-suitable">${m.suitable}</span></span><span class="mode-selected-mark" aria-hidden="true"><i class="fas fa-check"></i></span></button>`).join(''); 
 }
 
 function showTestSelection(mode) {
@@ -356,8 +356,19 @@ function showTestSelection(mode) {
 
 function selectMode(mode) { 
     selectedMode = mode; 
-    document.querySelectorAll('.test-sel-card').forEach(c => c.classList.toggle('selected', c.dataset.mode === mode)); 
+    document.querySelectorAll('.test-sel-card').forEach(c => {
+        const selected = c.dataset.mode === mode;
+        c.classList.toggle('selected', selected);
+        c.setAttribute('aria-pressed', String(selected));
+    });
     document.getElementById('startTestBtnWrap').style.display = 'block'; 
+    const selectedModeInfo = MODES.find(item => item.id === mode);
+    const startButton = document.querySelector('#startTestBtnWrap button');
+    if (selectedModeInfo && startButton) {
+        const details = mode === 'practice' ? selectedModeInfo.time : `${selectedModeInfo.qCount} · ${selectedModeInfo.time}`;
+        startButton.innerHTML = `<i class="fas fa-rocket"></i> ${selectedModeInfo.btn} · ${details}`;
+        startButton.setAttribute('aria-label', `เริ่ม${selectedModeInfo.title} ${details}`);
+    }
 }
 
 /* ==========================================================================
@@ -679,6 +690,14 @@ function renderQNav() {
         html += `<button class="q-nav-item ${exists ? 'unanswered' : 'unanswered'}" onclick="${clickable ? `goToQuestion(${i})` : ''}" ${!clickable ? 'style="opacity:0.4;cursor:default"' : ''}>${i + 1}</button>`;
     }
     g.innerHTML = html;
+    updateQNav();
+}
+
+function toggleQuestionNav() {
+    const panel = document.getElementById('qNavPanel');
+    const toggle = document.getElementById('qNavToggle');
+    const isOpen = panel.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', String(isOpen));
 }
 
 function updateQNav() {
@@ -702,6 +721,10 @@ function updateQNav() {
             b.style.cursor = 'pointer';
         }
     });
+    const total = selectedMode === 'practice' ? quizQuestions.length : catTotalBatches * BATCH_SIZE;
+    const answered = userAnswers.filter(answer => answer !== undefined && answer !== -1).length;
+    const summary = document.getElementById('qNavSummary');
+    if (summary) summary.textContent = `ตอบแล้ว ${answered} / ${total} ข้อ`;
 }
 
 function confirmSubmit() { 

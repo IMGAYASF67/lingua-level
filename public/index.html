@@ -92,24 +92,16 @@
                         <span><i class="fas fa-chart-simple"></i> วิเคราะห์ทักษะ</span>
                     </div>
                 </div>
-                <div class="hero-visual" aria-label="ตัวอย่างหน้าวิเคราะห์ผลสอบ">
-                    <div class="score-panel">
-                        <div class="panel-top">
-                            <span>Current Estimate</span>
-                            <strong>B2</strong>
+                <div class="hero-visual" aria-label="ขั้นตอนการใช้งาน">
+                    <div class="score-panel hero-steps-card">
+                        <span class="hero-steps-eyebrow"><i class="fas fa-compass"></i> เริ่มต้นได้ง่าย ๆ</span>
+                        <h2>ทำแบบทดสอบ 3 ขั้นตอน</h2>
+                        <div class="hero-steps-list">
+                            <div class="hero-step"><span>1</span><div><strong>เลือกรูปแบบ</strong><small>ฝึกซ้อมหรือทดสอบวัดระดับ</small></div><i class="fas fa-list-check"></i></div>
+                            <div class="hero-step"><span>2</span><div><strong>ตอบคำถาม</strong><small>ทำข้อสอบตามเวลาที่กำหนด</small></div><i class="fas fa-pen-to-square"></i></div>
+                            <div class="hero-step"><span>3</span><div><strong>ดูผลและคำแนะนำ</strong><small>ทราบระดับ CEFR และจุดที่ควรฝึก</small></div><i class="fas fa-chart-column"></i></div>
                         </div>
-                        <div class="level-track">
-                            <span>A1</span><span>A2</span><span>B1</span><span class="active">B2</span><span>C1</span><span>C2</span>
-                        </div>
-                        <div class="mini-chart">
-                            <i style="height:42%"></i><i style="height:58%"></i><i style="height:70%"></i><i style="height:86%"></i><i style="height:76%"></i>
-                        </div>
-                        <div class="skill-preview">
-                            <span>Grammar <b>82%</b></span>
-                            <span>Vocabulary <b>76%</b></span>
-                            <span>Reading <b>88%</b></span>
-                            <span>Listening <b>74%</b></span>
-                        </div>
+                        <button class="hero-steps-link" onclick="scrollToEl('how-it-works')">ดูรายละเอียดเพิ่มเติม <i class="fas fa-arrow-right"></i></button>
                     </div>
                 </div>
             </div>
@@ -156,18 +148,26 @@
                 <div class="steps-row">
                     <div class="step-item">
                         <div class="step-icon"><i class="fas fa-list-check"></i></div>
-                        <h4>ขั้นตอนที่ 1</h4>
-                        <p>เลือกรูปแบบการทดสอบ</p><span class="step-arrow"><i class="fas fa-arrow-right"></i></span>
+                        <span class="step-kicker">ขั้นที่ 1 · เตรียมตัว</span>
+                        <h4>เลือกโหมดให้เหมาะกับคุณ</h4>
+                        <p>Practice ใช้ฝึกและดูเฉลยทันที ส่วน Normal และ Full ใช้วัดระดับแบบจับเวลา</p>
+                        <div class="step-pills"><span>Normal · 30 ข้อ / 50 นาที</span><span>Full · 50 ข้อ / 90 นาที</span></div>
+                        <span class="step-arrow"><i class="fas fa-arrow-right"></i></span>
                     </div>
                     <div class="step-item">
                         <div class="step-icon"><i class="fas fa-pen-to-square"></i></div>
-                        <h4>ขั้นตอนที่ 2</h4>
-                        <p>ทำแบบทดสอบ</p><span class="step-arrow"><i class="fas fa-arrow-right"></i></span>
+                        <span class="step-kicker">ขั้นที่ 2 · ระหว่างสอบ</span>
+                        <h4>ตอบและทบทวนคำตอบ</h4>
+                        <p>เลือกคำตอบ ใช้แถบหมายเลขเพื่อข้ามไปข้ออื่น และย้อนกลับมาแก้ได้ก่อนส่ง</p>
+                        <div class="step-pills"><span>Grammar</span><span>Vocabulary</span><span>Reading</span><span>Listening</span></div>
+                        <span class="step-arrow"><i class="fas fa-arrow-right"></i></span>
                     </div>
                     <div class="step-item">
                         <div class="step-icon"><i class="fas fa-chart-column"></i></div>
-                        <h4>ขั้นตอนที่ 3</h4>
-                        <p>รับผลและระดับ CEFR ของคุณ</p>
+                        <span class="step-kicker">ขั้นที่ 3 · หลังสอบ</span>
+                        <h4>ดูผลและวางแผนฝึกต่อ</h4>
+                        <p>รับระดับ CEFR คะแนนแยกตามทักษะ และคำแนะนำตามผลที่ทำได้</p>
+                        <div class="step-pills"><span>ประวัติผลสอบบันทึกเมื่อเข้าสู่ระบบ</span></div>
                     </div>
                 </div>
             </div>
@@ -201,8 +201,14 @@
                     <div class="progress-bar-fill" id="progressBar" style="width:0"></div>
                 </div>
                 <div class="q-nav-panel" id="qNavPanel" style="display:none">
-                    <h4>เลือกข้อ</h4>
-                    <div class="q-nav-grid" id="qNavGrid"></div>
+                    <button type="button" class="q-nav-toggle" id="qNavToggle" aria-expanded="false" onclick="toggleQuestionNav()">
+                        <span><strong>เลือกข้อ</strong><small id="qNavSummary">ไปยังข้อที่ต้องการ</small></span>
+                        <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                    </button>
+                    <div class="q-nav-content" id="qNavContent">
+                        <h4>แตะหมายเลขเพื่อไปยังข้อที่ต้องการ</h4>
+                        <div class="q-nav-grid" id="qNavGrid"></div>
+                    </div>
                 </div>
                 <div class="question-card" id="questionCard">
                     <div class="q-label" id="qLabel"></div>

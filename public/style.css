@@ -936,6 +936,10 @@
             margin-bottom: 20px
         }
 
+        .q-nav-toggle {
+            display: none;
+        }
+
         .q-nav-panel h4 {
             margin-bottom: 10px;
             font-size: 14px
@@ -2539,6 +2543,60 @@ h5,
     min-width: 150px;
 }
 
+/* Test mode cards: keep button content in a readable card layout at desktop sizes. */
+.test-sel-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+    color: var(--text);
+    text-align: left;
+}
+
+.test-sel-card .icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 0 0 14px;
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.test-sel-card .mode-copy,
+.test-sel-card .mode-title,
+.test-sel-card .mode-desc,
+.test-sel-card .mode-suitable {
+    display: block;
+    width: 100%;
+}
+
+.test-sel-card .mode-title { margin-bottom: 6px; font-size: 18px; }
+.test-sel-card .mode-desc { line-height: 1.55; color: var(--text-sec); }
+.test-sel-card .mode-suitable { margin-top: 4px; font-size: 13px; color: var(--text-sec); }
+.test-sel-card .meta { justify-content: flex-start; }
+
+.test-sel-card .mode-selected-mark {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    color: transparent;
+}
+
+.test-sel-card.selected .mode-selected-mark {
+    color: #fff;
+    border-color: var(--success);
+    background: var(--success);
+}
+
 @media (max-width: 520px) {
     .quiz-footer-actions .quiz-next-btn,
     .quiz-footer-actions .quiz-prev-btn {
@@ -2752,6 +2810,74 @@ h5,
     background: rgba(var(--card-rgb), 0.92);
     box-shadow: var(--shadow-lg);
     backdrop-filter: blur(18px);
+}
+
+.hero-steps-card {
+    padding: 30px;
+}
+
+.hero-steps-eyebrow {
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.hero-steps-card h2 {
+    margin: 12px 0 22px;
+    font-size: 25px;
+}
+
+.hero-steps-list {
+    display: grid;
+    gap: 12px;
+}
+
+.hero-step {
+    display: grid;
+    grid-template-columns: 38px 1fr 24px;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+}
+
+.hero-step > span {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 800;
+}
+
+.hero-step strong,
+.hero-step small {
+    display: block;
+}
+
+.hero-step small {
+    margin-top: 3px;
+    color: var(--text-sec);
+    font-size: 12px;
+}
+
+.hero-step > i {
+    color: var(--accent);
+}
+
+.hero-steps-link {
+    margin-top: 18px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
 }
 
 .panel-top {
@@ -2989,12 +3115,20 @@ h5,
 
 .step-item {
     max-width: none;
-    padding: 24px;
+    min-height: 260px;
+    padding: 26px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 18px;
     background: var(--card);
     text-align: left;
     box-shadow: var(--shadow);
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.step-item:hover {
+    transform: translateY(-4px);
+    border-color: var(--primary-light);
+    box-shadow: var(--shadow-lg);
 }
 
 .step-icon {
@@ -3005,6 +3139,42 @@ h5,
 
 .step-arrow {
     display: none;
+}
+
+.step-kicker {
+    display: block;
+    margin: 2px 0 8px;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+
+.step-item h4 {
+    margin-bottom: 8px;
+    font-size: 18px;
+}
+
+.step-item p {
+    min-height: 44px;
+    line-height: 1.65;
+}
+
+.step-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 14px;
+}
+
+.step-pills span {
+    padding: 6px 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-sec);
+    font-size: 11px;
+    line-height: 1.35;
 }
 
 .footer {
@@ -3307,6 +3477,32 @@ h5,
 }
 
 @media (max-width: 640px) {
+    #qNavPanel { padding: 0 !important; overflow: hidden; }
+    #qNavPanel .q-nav-toggle {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 13px 15px;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+    }
+    #qNavPanel .q-nav-toggle span,
+    #qNavPanel .q-nav-toggle small { display: block; }
+    #qNavPanel .q-nav-toggle small { margin-top: 2px; color: var(--text-sec); font-size: 12px; }
+    #qNavPanel .q-nav-toggle > i { transition: transform .2s ease; }
+    #qNavPanel.is-open .q-nav-toggle > i { transform: rotate(180deg); }
+    #qNavPanel .q-nav-content { display: none; padding: 0 15px 14px; }
+    #qNavPanel.is-open .q-nav-content { display: block; }
+    #qNavPanel .q-nav-content h4 { font-size: 12px; margin-bottom: 9px; color: var(--text-sec); }
+    #qNavPanel .q-nav-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+    #qNavPanel .q-nav-item { width: 100%; height: 38px; }
+
     .container {
         padding: 0 16px;
     }
@@ -3863,6 +4059,59 @@ h5,
 }
 
 @media (max-width: 640px) {
+    #testSelCards .test-sel-card {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 28px;
+        align-items: start;
+        gap: 12px;
+        width: 100%;
+        min-height: 0;
+        padding: 16px !important;
+        text-align: left;
+        color: var(--text);
+    }
+
+    #testSelCards .test-sel-card .icon {
+        margin: 0;
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--surface);
+    }
+
+    #testSelCards .mode-copy,
+    #testSelCards .mode-title,
+    #testSelCards .mode-desc,
+    #testSelCards .mode-suitable {
+        display: block;
+    }
+
+    #testSelCards .mode-title { font-size: 16px; line-height: 1.4; }
+    #testSelCards .mode-desc { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--text-sec); }
+    #testSelCards .test-sel-card .meta { justify-content: flex-start; margin: 9px 0 6px; }
+    #testSelCards .mode-suitable { font-size: 12px; color: var(--text-sec); }
+
+    #testSelCards .mode-selected-mark {
+        width: 24px;
+        height: 24px;
+        display: grid;
+        place-items: center;
+        border: 2px solid var(--border);
+        border-radius: 50%;
+        color: transparent;
+    }
+
+    #testSelCards .test-sel-card.selected .mode-selected-mark {
+        color: #fff;
+        border-color: var(--success);
+        background: var(--success);
+    }
+
+    #startTestBtnWrap { position: sticky; bottom: 10px; z-index: 5; padding: 10px 0; background: linear-gradient(transparent, var(--bg) 35%); }
+    #startTestBtnWrap .btn { width: 100%; justify-content: center; }
+
     .assessment-grid,
     .admin-filter-row {
         grid-template-columns: 1fr;
